@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlopeWise</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #f9f7f7;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Source Sans 3", system-ui, sans-serif;
+    color: #14181f;
+    cursor: pointer;
+    animation: fadeIn .8s ease both;
+  }
+
+  /* Actual landslide photograph */
+  .photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: url("/static/pexels-vaibhav-joshi-450450390-26647727.jpg") center / cover no-repeat;
+    opacity: 1;
+    transform-origin: 62% 55%;
+    animation: kb 10s ease-out forwards, photoIn 2s ease both;
+    z-index: 0;
+  }
+
+  /* White wash over the photograph */
+  .veil {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(255,255,255,.10) 0%,
+        rgba(255,255,255,.20) 45%,
+        rgba(255,255,255,.30) 100%
+      ),
+      radial-gradient(
+        ellipse at 50% 45%,
+        rgba(255,255,255,.30),
+        rgba(255,255,255,0) 70%
+      );
+  }
+
+  /* Floating dust particle canvas */
+  #dust {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Main title section */
+  .center {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+
+  h1 {
+    font: 700 clamp(2.6rem, 9vw, 6.4rem)/1 Cinzel, Georgia, serif;
+    letter-spacing: .16em;
+    margin: 0 0 0 .16em;
+    color: #14181f;
+    text-shadow: 0 2px 30px rgba(255,255,255,.9);
+    opacity: 0;
+    animation: rise 1.6s ease .7s forwards;
+  }
+
+  .rule {
+    width: 0;
+    height: 2px;
+    background: #a8823f;
+    margin: 22px 0 18px;
+    animation: grow 1.2s ease 1.6s forwards;
+  }
+
+  .tag {
+    font-size: clamp(.8rem, 2.2vw, 1.1rem);
+    font-weight: 600;
+    letter-spacing: .42em;
+    text-transform: uppercase;
+    color: #2d343c;
+    opacity: 0;
+    animation: fade 1.2s ease 2.2s forwards;
+  }
+
+  /* Loading bar */
+  .bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: rgba(20,24,31,.15);
+    z-index: 4;
+  }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #a8823f;
+    animation: load 4.6s linear forwards;
+  }
+
+  /* Skip instruction */
+  .skip {
+    position: absolute;
+    right: 20px;
+    bottom: 18px;
+    z-index: 4;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #3b4552;
+    opacity: 0;
+    animation: fade 1s ease 1.8s forwards;
+  }
+
+  body.leaving {
+    opacity: 0;
+    transition: opacity .7s ease;
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes kb {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+
+  @keyframes photoIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+      letter-spacing: .3em;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      letter-spacing: .16em;
+    }
+  }
+
+  @keyframes grow {
+    to { width: min(260px, 40vw); }
+  }
+
+  @keyframes fade {
+    to { opacity: 1; }
+  }
+
+  @keyframes load {
+    to { width: 100%; }
+  }
+
+  /* Reduced motion accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    .photo {
+      animation: none;
+      opacity: 1;
+    }
+
+    h1, .tag, .skip {
+      animation: none;
+      opacity: 1;
+    }
+
+    .rule {
+      animation: none;
+      width: min(260px, 40vw);
+    }
+
+    .bar i {
+      animation-duration: 2s;
+    }
+  }
+</style>
+
+</head>
+
+<body>
+
+<!-- Actual landslide photograph -->
+
+<div class="photo"></div>
+
+<!-- Floating dust particles -->
+
+<canvas id="dust"></canvas>
+
+<!-- White overlay -->
+
+<div class="veil"></div>
+
+<!-- SlopeWise title -->
+
+<div class="center">
+  <h1>SlopeWise</h1>
+  <div class="rule"></div>
+  <div class="tag">Read the slope. Choose the fix.</div>
+</div>
+
+<!-- Skip instruction -->
+
+<div class="skip">Click to continue</div>
+
+<!-- Loading bar -->
+
+<div class="bar">
+  <i></i>
+</div>
+
+<script>
+const reduce = window.matchMedia(
+  '(prefers-reduced-motion: reduce)'
+).matches;
+
+let gone = false;
+
+/* Navigate to home page */
+function go() {
+  if (gone) return;
+
+  gone = true;
+  document.body.classList.add('leaving');
+
+  setTimeout(() => {
+    location.replace('home.html');
+  }, 650);
+}
+
+/* Automatic transition */
+setTimeout(go, reduce ? 2200 : 4800);
+
+/* Click or keyboard to continue */
+document.addEventListener('click', go);
+document.addEventListener('keydown', go);
+
+
+/* Floating dust particle animation */
+if (!reduce) {
+
+  const c = document.getElementById('dust');
+  const g = c.getContext('2d');
+
+  let w, h;
+  let ps = [];
+
+  /* Adjust canvas size */
+  const fit = () => {
+    w = c.width = innerWidth;
+    h = c.height = innerHeight;
+  };
+
+  fit();
+
+  addEventListener('resize', fit);
+
+  /* Create particles */
+  for (let i = 0; i < 70; i++) {
+
+    ps.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: .6 + Math.random() * 1.8,
+      vx: .015 + Math.random() * .03,
+      vy: .004 + Math.random() * .014,
+      a: .15 + Math.random() * .4
+    });
+
+  }
+
+  /* Animate particles */
+  (function tick() {
+
+    g.clearRect(0, 0, w, h);
+
+    for (const p of ps) {
+
+      p.x += p.vx / 60;
+      p.y += p.vy / 60;
+
+      if (p.x > 1.02) p.x = -.02;
+      if (p.y > 1.02) p.y = -.02;
+
+      g.globalAlpha = p.a;
+      g.fillStyle = '#8a7554';
+
+      g.beginPath();
+      g.arc(
+        p.x * w,
+        p.y * h,
+        p.r,
+        0,
+        6.283
+      );
+
+      g.fill();
+    }
+
+    requestAnimationFrame(tick);
+
+  })();
+
+}
+</script>
+
+</body>
+</html>

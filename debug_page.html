@@ -1,0 +1,751 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="">
+    <meta name="author" content="">
+
+    <title>LaRiMit</title>
+
+    <!-- Bootstrap Core CSS -->
+    <!-- <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous"> -->
+    <!-- Optional theme -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap-theme.min.css" integrity="sha384-rHyoN1iRsVXV4nD0JutlnGaslCJuC7uwjduW9SVrLvRYooPp2bWYgmgJQIXwl/Sp" crossorigin="anonymous">
+    <!-- Custom CSS -->
+    <!-- https://startbootstrap.com/theme/landing-page -->
+    <link href="/static/css/landing_theme/bootstrap.min.css" rel="stylesheet" media="all">
+    <link href="/static/css/landing_theme/landing-page.css" rel="stylesheet">
+    <!-- https://github.com/Pingendo/pingendo-bootstrap/issues/9 -->
+    <link href="//netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css" rel="stylesheet">
+    <!--<link href="/static/css/d3_responsive.css" rel="stylesheet">-->
+    <!--<link href="/static/css/additional.css" rel="stylesheet" media="all">-->
+    <!-- <link rel="stylesheet" href="django_tables2/themes/paleblue/css/screen.css" /> -->
+    <!--<link href="/static/django_tables2/bootstrap.css" rel="stylesheet" />-->
+    <link rel="shortcut icon" href="/static/img/favicon.ico">
+
+    <!-- Bootstrap table extension -->
+    <link rel="stylesheet" href="/static/css/bootstrap-table.min.css">
+    <!-- Custom Fonts -->
+    <link href="http://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+    <link href="https://fonts.googleapis.com/css?family=Lato:300,400,700,300italic,400italic,700italic" rel="stylesheet" type="text/css">
+
+    <style>
+      .navbar-brand img {
+        height: 100%;
+        padding: 3px;
+        width: auto;
+      }
+
+      /* add/change this if you want to make the navbar brand area bigger */
+      .navbar-brand {
+        padding: 4px 0px;
+        height: 60px;
+        display: block;
+        float: none;
+      }
+
+      /* To center search button */
+      .text-center {
+        text-align: center;
+      }
+      
+      /* To offset anchopr position to adjust for header */
+      a.anchor {
+        padding-top: 150px; 
+        margin-top: -150px;
+      }
+    </style>
+     
+  </head>
+
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-default navbar-fixed-top" role="navigation">
+      <div class="container-fluid">
+        <!-- Brand and toggle get grouped for better mobile display -->
+        <div class="navbar-header page-scroll">
+          <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+          </button>
+          <a class="navbar-brand" href="/"><img src="/static/img/LARIMIT_logo.png" alt="LaRiMiT" class="img-responsive"></a>
+        </div>
+
+        <!-- Collect the nav links, forms, and other content for toggling -->
+        <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
+          <ul class="nav navbar-nav navbar-right">
+            <li>
+              <a href="/">Home</a>
+            </li>
+            <li>
+              <a href="/about/">About</a>
+            </li>
+            <li>
+              <a href="/assessment/">Assessment</a>
+            </li>
+            <li>
+              <a href="/mitigation_measures/">Mitigation measures</a>
+            </li>
+            <li>
+              <a href="/sponsorship/">Become a sponsor!</a>
+            </li>
+          </ul>
+        </div>
+        <!-- /.navbar-collapse -->
+      </div>
+      <!-- /.container -->
+    </nav>
+
+    <!-- Page Header -->
+    <!-- Set your background image for this header on the line below. -->
+    
+<header class="intro-header" style="background-image: url('/static/img/Assessment_cropped.jpg')">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+        <div class="intro-message">
+          <h1> Assessment </h1>
+          <hr class="intro-divider">
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="row">
+    <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+      <hr>
+      <div class="clearfix">
+        <p class="lead"> 
+          LaRiMiT implements the analytic hierarchy process (AHP) to select the most appropriate landslide risk mitigation measures based on user inputs and expert rating of the mitigation measures. See the LaRiMiT <a href="/static/documents/LaRiMiT_user_guide.pdf" download=""> user guide </a> for details.
+        </p>
+      </div>
+      <hr>
+    </div>
+  </div>
+
+
+    <!-- Main Content -->
+    
+<div class="container">
+  <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+    <form method="post" class="lead form-group">
+      <input type="hidden" name="csrfmiddlewaretoken" value="gDwl26XoQl06D9Mf9dblGcIxEw4Mma3wdhH3TvNkaumzMq7OQ3BKu0V2oh2CqEEm">
+      <div class="control-label">
+       <p><textarea name="title" cols="80" rows="1" class="form-control" maxlength="200" placeholder="Case title (Optional)" style="resize: none" id="id_title"></textarea></p>
+       <p><textarea name="text" cols="80" rows="3" class="form-control" maxlength="3000" placeholder="Description (Optional)" id="id_text"></textarea></p> 
+      </div>
+      <br>
+      <h2> Select case parameters 
+	  <button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('')">ℹ️</button>
+	  </h2>
+	  <!-- Hidden Help Text -->
+        <div id="help-" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+          
+			<p>Input case-specific information on the description of the movement and the relevant physical conditions on the site</p>
+		  
+		  
+        </div>
+	  
+       
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_type_of_analysis">Type of analysis</label>
+		
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('type_of_analysis')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-type_of_analysis" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			  
+			  
+				<ul>
+				  
+					<li> Triggering - measures to reduce the hazard (preventing the triggering of the landslide) </li>
+				  
+					<li> Runout - measures are to reduce the consequences (limiting the runout) </li>
+				  
+					<li> Triggering/Runout - both of the above </li>
+				  
+				</ul>
+			  
+			</div>
+		
+
+        <select name="type_of_analysis" class="form-control" style="" id="id_type_of_analysis">
+  <option value="1" selected="">Triggering</option>
+
+  <option value="2">Runout</option>
+
+  <option value="3">Triggering/Runout</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_type_of_movement">Type of movement</label>
+		
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('type_of_movement')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-type_of_movement" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			  
+				<p>If the landslide is triggered by a complex mechanism, select the predominant type of movement of that landslide</p>
+			  
+			  
+				<ul>
+				  
+					<li> Fall - Falls are abrupt movements of the slope material that separate from steep slopes or cliffs. Most of the movements occur due to free falls or by rolling or bouncing. </li>
+				  
+					<li> Topple - Topples are blocks of rock that tilt or rotate forward on a pivot or hinge and then separate from the main mass, fall on the slope, and subsequently bounce and roll down the slope. </li>
+				  
+					<li> Slide - These are movements caused by finite shear failure along one or more surfaces of rupture, which are visible or whose presence can be inferred. </li>
+				  
+					<li> Spread - These failures are caused by liquefaction whereby saturated, loose, cohesionless sediments are transformed into a liquid state. Rapid ground motions, such as those caused by earthquakes, are responsible for this phenomenon. </li>
+				  
+					<li> Flow - Flows are rapid movements of material as a viscous mass where inter-granular movements predominate over shear surface movements. </li>
+				  
+				</ul>
+			  
+			</div>
+		
+
+        <select name="type_of_movement" class="form-control" style="" id="id_type_of_movement">
+  <option value="1" selected="">Fall</option>
+
+  <option value="2">Topple</option>
+
+  <option value="3">Slide</option>
+
+  <option value="4">Spread</option>
+
+  <option value="5">Flow</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_material">Material</label>
+		
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('material')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-material" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			  
+				<p>If more than one type of material is present, select the predominant type.</p>
+			  
+			  
+				<ul>
+				  
+					<li> Earth - Earth describes material in which 80 % or more of the particles are smaller than 2 mm, the upper limit of sand sized particles. </li>
+				  
+					<li> Debris - Debris contains a significant proportion of coarse material: 20 % to 80 % of the particles are larger than 2 mm, and the remainder are less than 2 mm. </li>
+				  
+					<li> Rock - Rock is a hard or firm mass that was intact and in its natural place before the initiation of movement </li>
+				  
+				</ul>
+			  
+			</div>
+		
+
+        <select name="material" class="form-control" style="" id="id_material">
+  <option value="1" selected="">Earth</option>
+
+  <option value="2">Debris</option>
+
+  <option value="3">Rock</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_depth_of_movement">Depth of movement</label>
+		
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('depth_of_movement')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-depth_of_movement" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			  
+				<p>Depth below ground surface (m)</p>
+			  
+			  
+			</div>
+		
+
+        <select name="depth_of_movement" class="form-control" style="" id="id_depth_of_movement">
+  <option value="1" selected="">Surficial (&lt; 0.5 m)</option>
+
+  <option value="2">Shallow (0.5 to 3 m)</option>
+
+  <option value="3">Medium (3 to 8 m)</option>
+
+  <option value="4">Deep (8 to 15 m)</option>
+
+  <option value="5">Very deep (&gt; 15 m)</option>
+
+  <option value="6">Not relevant/Not sure</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_rate_of_movement_at_time_of_works">Rate of movement at time of works</label>
+		
+
+        <select name="rate_of_movement_at_time_of_works" class="form-control" style="" id="id_rate_of_movement_at_time_of_works">
+  <option value="1" selected="">Moderate to fast ( &gt; 5 x 10-3 mm/sec)</option>
+
+  <option value="2">Slow ( from 5 x 10-5 mm/sec to 5 x 10-3 mm/sec)</option>
+
+  <option value="3">Very slow ( from 5 x 10-7 mm/sec to 5 x 10-5 mm/sec)</option>
+
+  <option value="4">Extremely slow (&lt; 5 x 10-7 mm/sec)</option>
+
+  <option value="5">Not relevant/Not sure</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_groundwater">Groundwater</label>
+		
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('groundwater')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-groundwater" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			  
+			  
+				<ul>
+				  
+					<li> Artesian (Pressurised zone) </li>
+				  
+					<li> High hydrostatic water level </li>
+				  
+					<li> Low hydrostiatic water level </li>
+				  
+					<li> Absent (no water table) </li>
+				  
+				</ul>
+			  
+			</div>
+		
+
+        <select name="groundwater" class="form-control" style="" id="id_groundwater">
+  <option value="1" selected="">Artesian</option>
+
+  <option value="2">High</option>
+
+  <option value="3">Low</option>
+
+  <option value="4">Absent</option>
+
+  <option value="5">Not relevant/Not sure</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+      
+      <div class="form-group">
+        <label class="control-label" for="id_surface_water">Surface water</label>
+		
+
+        <select name="surface_water" class="form-control" style="" id="id_surface_water">
+  <option value="1" selected="">Rain</option>
+
+  <option value="2">Snowmelt</option>
+
+  <option value="3">Localized</option>
+
+  <option value="4">Stream</option>
+
+  <option value="5">Torrent</option>
+
+  <option value="6">River</option>
+
+  <option value="7">Not relevant/Not sure</option>
+
+</select>
+        
+
+      </div>
+       
+	  
+	    
+       
+	  
+        <br>
+        <h2>Select Priorities
+		<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('text')">ℹ️</button>
+	    </h2>
+		  <!-- Hidden Help Text -->
+			<div id="help-text" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			  <p>Prioritise the following variables on a relative scale from 1-10 (1: not relevant and 10: extremely relevant).</p>
+			</div>
+		
+      
+	    
+       
+	  
+	   
+        
+      <div class="form-group">
+        <label class="control-label" for="id_mitigation_effectivity_weight">Importance of mitigation effectivity</label>
+        
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('mitigation_effectivity_weight')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-mitigation_effectivity_weight" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			
+				<p>Effectivity being the degree to which the measure is successful in producing the desired result.</p>
+			
+			  
+		   </div>
+		
+        <input type="hidden" name="mitigation_effectivity_weight" value="5" id="id_mitigation_effectivity_weight">
+        <div class="slidecontainer">
+          <input type="range" min="1" max="10" value="5" class="slider" id="slider_id_mitigation_effectivity_weight">
+		  <span id="slider_value_id_mitigation_effectivity_weight">5</span>
+        </div>
+      </div>
+        
+       
+	  
+	   
+        
+      <div class="form-group">
+        <label class="control-label" for="id_environmental_impact_weight">Importance of environmental considerations</label>
+        
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('environmental_impact_weight')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-environmental_impact_weight" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			
+				<p>Consider aspects like suitability, ecological footprint, environmental impact, adaptability to climate change, aesthetic quality.</p>
+			
+			  
+		   </div>
+		
+        <input type="hidden" name="environmental_impact_weight" value="5" id="id_environmental_impact_weight">
+        <div class="slidecontainer">
+          <input type="range" min="1" max="10" value="5" class="slider" id="slider_id_environmental_impact_weight">
+		  <span id="slider_value_id_environmental_impact_weight">5</span>
+        </div>
+      </div>
+        
+       
+	  
+	   
+        
+      <div class="form-group">
+        <label class="control-label" for="id_timeliness_weight">Importance of construction time</label>
+        
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('timeliness_weight')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-timeliness_weight" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			
+				<p>Consider aspects like time required for planning and implementation.</p>
+			
+			  
+		   </div>
+		
+        <input type="hidden" name="timeliness_weight" value="5" id="id_timeliness_weight">
+        <div class="slidecontainer">
+          <input type="range" min="1" max="10" value="5" class="slider" id="slider_id_timeliness_weight">
+		  <span id="slider_value_id_timeliness_weight">5</span>
+        </div>
+      </div>
+        
+       
+	  
+	   
+        
+      <div class="form-group">
+        <label class="control-label" for="id_economic_weight">Importance of cost</label>
+        
+			<!-- Info Button -->
+			<button type="button" class="btn btn-link btn-sm" onclick="toggleHelp('economic_weight')">ℹ️</button>
+			<!-- Hidden Help Text -->
+			<div id="help-economic_weight" class="help-text" style="display: none; margin-top: 5px; font-size: 0.9em; color: gray;">
+			
+				<p>Consider aspects like cost of design, cost of construction, cost of maintenance, cost of management.</p>
+			
+			  
+		   </div>
+		
+        <input type="hidden" name="economic_weight" value="5" id="id_economic_weight">
+        <div class="slidecontainer">
+          <input type="range" min="1" max="10" value="5" class="slider" id="slider_id_economic_weight">
+		  <span id="slider_value_id_economic_weight">5</span>
+        </div>
+      </div>
+       
+      <div class="text-center">
+        <button type="submit" class="btn btn-primary btn-lg">Submit</button>
+      </div>
+      <br>
+    </form>
+  </div>
+</div>
+
+
+
+
+    <!-- Pager -->
+
+    <!-- Footer -->
+    <footer>
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
+            <ul class="list-inline text-center">
+              <li>
+                <a href="https://www.linkedin.com/company/norwegian-geotechnical-institute-ngi-">
+                  <span class="fa-stack fa-lg">
+                    <i class="fa fa-circle fa-stack-2x"></i>
+                    <i class="fa fa-linkedin fa-stack-1x fa-inverse"></i>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="http://twitter.com/InfoNGI">
+                  <span class="fa-stack fa-lg">
+                    <i class="fa fa-circle fa-stack-2x"></i>
+                    <i class="fa fa-twitter fa-stack-1x fa-inverse"></i>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="http://www.facebook.com/pages/Norges-Geotekniske-Institutt/165510346810837?v=wall">
+                  <span class="fa-stack fa-lg">
+                    <i class="fa fa-circle fa-stack-2x"></i>
+                    <i class="fa fa-facebook fa-stack-1x fa-inverse"></i>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="http://www.youtube.com/user/NGIInfo">
+                  <span class="fa-stack fa-lg">
+                    <i class="fa fa-circle fa-stack-2x"></i>
+                    <i class="fa fa-youtube fa-stack-1x fa-inverse"></i>
+                  </span>
+                </a>
+              </li>
+            </ul>
+            <p class="copyright text-muted">
+              Copyright ©
+              <a href="https://www.ngi.no/en/">
+                Norwegian Geotechnical Institute
+              </a>
+              2023
+            </p>
+            <p class="copyright text-muted small">
+              The LaRiMiT Toolbox is a technical tool for the quick selection of
+              landslide risk mitigation measures. It is under development in the
+              context of the Klima2050 research project
+              <a href="https://www.klima2050.no/">(www.klima2050.no)</a>.
+              LaRiMiT is not intended to replace detailed, site-specific
+              technical investigations; rather, its use is intended to be
+              complementary and preliminary to design-oriented analyses. While
+              LaRiMiT is the product of the interaction of highly qualified
+              persons, its use comes without any guarantees or warranty. Use of
+              LaRiMiT by a user is at the user’s risk.
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- jQuery -->
+    <script src="/static/js/jquery.js"></script>
+
+    <!-- Bootstrap Core JavaScript -->
+    <script src="/static/js/bootstrap.min.js"></script>
+
+    <!-- Bootstrap table extenision-->
+    <script src="/static/js/bootstrap-table.min.js"></script>
+
+    <!-- Custom Theme JavaScript -->
+    <script src="/static/js/clean-blog.min.js"></script>
+
+    
+<script>
+
+  // Creation of .bootstrapTable based on data in json format
+
+	document.addEventListener("DOMContentLoaded", function () {
+    // Select all sliders
+    let sliders = document.querySelectorAll(".slider");
+
+    sliders.forEach(slider => {
+      let fieldId = slider.id.replace("slider_", ""); // Extract the field name from slider ID
+      let hiddenInput = document.getElementById(fieldId);
+      let sliderValueSpan = document.getElementById("slider_value_" + fieldId);
+
+      // Function to update the hidden input and displayed value
+      function updateSliderValue() {
+        hiddenInput.value = slider.value;
+        sliderValueSpan.textContent = slider.value;
+        console.log("Updated:", fieldId, slider.value);
+      }
+
+      // Attach event listener to update values on slider change
+      slider.addEventListener("input", updateSliderValue);
+    });
+  });
+  $(function() {
+    $('#datatable').bootstrapTable({
+        striped: true,
+        pagination: true,
+        showColumns: true,
+        showToggle: true,
+        showExport: true,
+        sortable: true,
+        paginationVAlign: 'both',
+        pageSize: 25,
+        pageList: [10, 25, 50, 100, 'ALL'],
+        sortPriority: [{
+          "sortName": "weighted_score",
+          "sortOrder": "asc",
+        }],
+        columns: [
+          {
+            field: 'id',
+            title: 'ID',
+            formatter: ActionFormatter,
+            priority: 1
+          },
+          {
+            field: 'name',
+            title: 'Measure',
+            sortable: true,
+            sorter: $('#alphanum').prop('checked') ? window.alphanum : undefined,
+            priority: 1
+          },
+          {
+            field: 'environmental_impact',
+            title: 'Environmental Impact',
+            formatter: NumFormatter,
+            sortable: true,
+            sorter: $('#numericOnly').prop('checked') ? window.alphanum : undefined,
+            priority:6,
+            visible: false
+          },
+          {
+            field: 'economic_suitability',
+            title: 'Cost',
+            formatter: NumFormatter,
+            sortable: true,
+            sorter: $('#numericOnly').prop('checked') ? window.numericOnly : undefined,
+            priority: 6,
+            visible: false
+          },
+          {
+            field: 'timeliness',
+            title: 'Timeliness',
+            formatter: NumFormatter,
+            sortable: true,
+            sorter: $('#numericOnly').prop('checked') ? window.numericOnly : undefined,
+            priority: 6,
+            visible: false
+          },
+          {
+            field: 'effectivity',
+            title: 'Effectivity',
+            formatter: NumFormatter,
+            sortable: true,
+            sorter: $('#numericOnly').prop('checked') ? window.numericOnly : undefined,
+            priority:3,
+            visible: false
+          },
+          {
+            field: 'weighted_score',
+            title: 'Score',
+            formatter: NumFormatter,
+            sortable: true,
+            sorter: $('#numericOnly').prop('checked') ? window.numericOnly : undefined,
+            priority:3,
+            visible: true
+          }
+        ],
+        data: {}
+    });
+  });
+
+  $(function() {
+      $('#alphanum, #numericOnly').click();
+  });
+
+  function ActionFormatter(value, row){
+    var linkName = row["category_id"] + "." + row["sub_id"];
+    return '<a href="javascript:void(0)" onclick="Details('+ value +')">'+ linkName +'</a>';
+  }
+
+  function NumFormatter (data) {
+	  return parseFloat(data).toLocaleString(undefined, {
+		  minimumFractionDigits: 2,
+		  maximumFractionDigits: 2
+  	})
+  }
+
+  function Details(id){
+    window.location.href = "/mitigation_measures/12345/".replace(/12345/, id.toString());
+  }
+
+  function getURL() {
+    var dummy = document.createElement('input');
+    text = window.location.href;
+
+    document.body.appendChild(dummy);
+    dummy.value = text;
+    dummy.select();
+    document.execCommand('copy');
+    document.body.removeChild(dummy);
+    alert("Copied: " + text);
+  }
+</script>
+
+<script>
+  function toggleHelp(fieldId) {
+      var helpBox = document.getElementById("help-" + fieldId);
+      helpBox.style.display = (helpBox.style.display === "none" || helpBox.style.display === "") ? "block" : "none";
+  }
+</script>
+
+
+  
+
+</div></body></html>

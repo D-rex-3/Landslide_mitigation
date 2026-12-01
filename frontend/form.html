@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case parameters | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#333; --muted:#6b7480; --line:#ccc;
+         --blue:#337ab7; --blue-dark:#2e6da4; --slider:#007bff;
+         --miss:#b3261e; --miss-bg:#fdecea; --warn:#9a5b00; --warn-bg:#fdf3e1; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:880px;margin:0 auto;padding:18px 24px}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  main{max-width:880px;margin:0 auto;padding:28px 24px 64px}
+  h2{font:700 2.1rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 16px}
+  .meta{color:var(--muted);font-size:.9rem;margin:-6px 0 18px}
+  #notice{display:none;border-left:4px solid var(--warn);background:var(--warn-bg);padding:12px 16px;margin-bottom:22px;border-radius:2px}
+  #notice.has-missing{border-left-color:var(--miss);background:var(--miss-bg)}
+  #notice strong{display:block;margin-bottom:4px}
+  #notice ul{margin:0;padding-left:20px}
+  #notice a{color:inherit}
+  .field{margin-bottom:20px}
+  .field > label{display:block;font:700 1.2rem/1.3 Lato,"Helvetica Neue",Arial,sans-serif;margin-bottom:6px}
+  .i{display:inline-block;width:16px;height:16px;margin-left:8px;border-radius:3px;background:#4a90e2;color:#fff;
+     font:700 11px/16px Arial,sans-serif;text-align:center;vertical-align:2px;cursor:help}
+  select{width:100%;height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#555;font:1rem Arial,sans-serif}
+  select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  select:disabled{background:#eee;color:#666}
+  .hint{font-size:.88rem;margin-top:5px;min-height:0}
+  .field.missing select{border-color:var(--miss);background:var(--miss-bg)}
+  .field.missing .hint{color:var(--miss);font-weight:700}
+  .field.uncertain select{border-color:var(--warn);background:var(--warn-bg)}
+  .field.uncertain .hint{color:var(--warn);font-weight:700}
+  .field.fixed .hint,.field.manual .hint{color:var(--muted)}
+  .prio{margin-bottom:18px}
+  .prio > label{display:block;font:700 1.2rem/1.3 Lato,"Helvetica Neue",Arial,sans-serif;margin-bottom:6px}
+  input[type=range]{width:100%;accent-color:var(--slider);margin:4px 0 0}
+  .val{font-size:1.2rem}
+  .actions{text-align:center;margin-top:26px}
+  button{font:inherit;font-size:1.1rem;padding:10px 22px;border:1px solid var(--blue-dark);border-radius:4px;background:var(--blue);color:#fff;cursor:pointer}
+  button:hover:not(:disabled){background:var(--blue-dark)}
+  button:disabled{opacity:.6;cursor:default}
+  button:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+  #status{text-align:center;margin-top:14px;color:var(--muted);min-height:1.4em}
+  #status.err{color:var(--miss);font-weight:700}
+  .lead{margin:0 0 20px}
+</style>
+</head>
+<body>
+<header><div class="head-inner"><a href="home.html">SlopeWise</a></div></header>
+<main id="app">
+  <p class="meta" style="margin:0 0 6px">Step 3 of 3 &nbsp;<a href="manual.html">Back to your input</a></p>
+  <h2>Select case parameters</h2>
+  <p class="meta" id="meta"></p>
+  <div id="notice" role="status"></div>
+  <div id="fields"></div>
+  <h2 style="margin-top:34px">Select Priorities</h2>
+  <div id="prios"></div>
+  <div class="actions"><button id="submit" type="button">Submit</button></div>
+  <div id="status" role="status"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch(e){ return null; } };
+const analysis = read('analysis'), edits = read('edits'), manual = read('manual') || {};
+
+const ORDER = [/type of analysis/, /type of movement/, /material/, /depth/, /rate/, /ground/, /surface/];
+const rank = label => { const i = ORDER.findIndex(re => re.test(label.toLowerCase())); return i < 0 ? 99 : i; };
+const PRIOS = [['effectivity','Importance of mitigation effectivity'], ['environment','Importance of environmental considerations'],
+               ['time','Importance of construction time'], ['cost','Importance of cost']];
+
+const entries = [], values = {}, priorities = {};
+
+function badge(text){ const s = document.createElement('span'); s.className = 'i'; s.textContent = 'i'; s.title = text; return s; }
+function pct(c){ return Math.round(c * 100); }
+
+function stateOf(e){
+  if(e.kind === 'fixed') return 'fixed';
+  const v = values[e.key];
+  if(!v) return 'missing';
+  if(e.manual) return 'manual';
+  if(e.has && e.conf !== null && e.conf !== undefined && e.conf < 0.6 && v === e.orig) return 'uncertain';
+  return 'ok';
+}
+function hintFor(e, st){
+  if(st === 'fixed') return 'Set automatically.';
+  if(st === 'manual') return 'Entered by you.';
+  if(st === 'missing') return e.has ? 'Choose a value.' : 'Could not be read from the photo (needs GPS and date). Choose a value.';
+  if(st === 'uncertain') return 'Only ' + pct(e.conf) + '% sure. Please check this value.';
+  return '';
+}
+
+function refresh(){
+  const missing = [], uncertain = [];
+  for(const e of entries){
+    if(!e.visible) continue;
+    const st = stateOf(e);
+    e.box.className = 'field' + (st === 'ok' ? '' : ' ' + st);
+    e.hint.textContent = hintFor(e, st);
+    if(st === 'missing') missing.push(e); else if(st === 'uncertain') uncertain.push(e);
+  }
+  const n = $('notice');
+  if(!missing.length && !uncertain.length){ n.style.display = 'none'; return; }
+  n.style.display = 'block'; n.className = missing.length ? 'has-missing' : '';
+  n.innerHTML = '';
+  const t = document.createElement('strong');
+  t.textContent = missing.length ? 'Fill in the highlighted fields before submitting.' : 'Check the highlighted fields, then submit.';
+  n.appendChild(t);
+  const ul = document.createElement('ul');
+  const add = (e, text) => { const li = document.createElement('li'); const a = document.createElement('a'); a.href = '#f-' + e.key; a.textContent = e.label; li.append(a, ' ' + text); ul.appendChild(li); };
+  missing.forEach(e => add(e, 'is not filled in'));
+  uncertain.forEach(e => add(e, 'is uncertain (' + pct(e.conf) + '% sure)'));
+  n.appendChild(ul);
+}
+
+function build(cfg){
+  for(const [key, s] of Object.entries(cfg.fixed || {}))
+    entries.push({key, label: s.label, kind: 'fixed', value: s.value});
+  for(const [key, s] of Object.entries(cfg.fields)){
+    const f = analysis.fields[key];
+    entries.push({key, label: s.label, kind: 'field', options: s.options, has: !!f,
+                  manual: Object.prototype.hasOwnProperty.call(manual, key),
+                  orig: f ? f.value : '', conf: f ? f.confidence : undefined});
+  }
+  entries.sort((a, b) => rank(a.label) - rank(b.label));
+
+  for(const e of entries){
+    if(e.kind !== 'fixed')
+      values[e.key] = (edits && edits.values && edits.values[e.key] !== undefined) ? edits.values[e.key] : (e.manual ? manual[e.key] : e.orig);
+    e.visible = e.manual;           // only the fields you entered by hand are shown
+    if(!e.visible) continue;
+    const box = document.createElement('div'); box.id = 'f-' + e.key;
+    const lab = document.createElement('label'); lab.htmlFor = 's-' + e.key; lab.textContent = e.label;
+    lab.appendChild(badge(e.kind === 'fixed' ? 'Set automatically' :
+      e.manual ? 'Entered by you' :
+      !e.has ? 'Not read from the photo' :
+      (e.conf === null ? 'From rainfall data' : 'Read from the photo, ' + pct(e.conf) + '% sure')));
+    const sel = document.createElement('select'); sel.id = 's-' + e.key;
+    if(e.kind === 'fixed'){
+      sel.add(new Option(e.value, e.value)); sel.disabled = true;
+    } else {
+      sel.add(new Option('Choose...', ''));
+      e.options.forEach(o => sel.add(new Option(o, o)));
+      sel.value = values[e.key] || '';
+      sel.onchange = () => { values[e.key] = sel.value; refresh(); };
+    }
+    const hint = document.createElement('div'); hint.className = 'hint';
+    box.append(lab, sel, hint); $('fields').appendChild(box);
+    e.box = box; e.hint = hint;
+  }
+
+  for(const [key, label] of PRIOS){
+    priorities[key] = (edits && edits.priorities && edits.priorities[key]) || 5;
+    const wrap = document.createElement('div'); wrap.className = 'prio';
+    const lab = document.createElement('label'); lab.htmlFor = 'p-' + key; lab.textContent = label;
+    const r = document.createElement('input'); r.type = 'range'; r.min = 1; r.max = 10; r.step = 1; r.id = 'p-' + key; r.value = priorities[key];
+    const v = document.createElement('div'); v.className = 'val'; v.textContent = r.value;
+    r.oninput = () => { priorities[key] = Number(r.value); v.textContent = r.value; };
+    wrap.append(lab, r, v); $('prios').appendChild(wrap);
+  }
+
+  const m = analysis.meta || {};
+  $('meta').textContent = m.lat != null
+    ? `Location ${m.lat.toFixed(4)}, ${m.lon.toFixed(4)} | Date ${m.date || 'unknown'} | 30-day rainfall ${m.rain_mm ?? 'unavailable'} mm`
+    : 'No GPS found in this photo, so groundwater and surface water must be chosen by hand. WhatsApp and similar apps strip GPS; use the original file.';
+  refresh();
+}
+
+function setStatus(t, err){ const s = $('status'); s.textContent = t; s.className = err ? 'err' : ''; }
+
+async function submit(){
+  const missing = entries.filter(e => e.kind !== 'fixed' && !values[e.key]);
+  if(missing.length){
+    setStatus('Fill in: ' + missing.map(e => e.label).join(', ') + '.', true);
+    if(missing[0].box) missing[0].box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+  $('submit').disabled = true;
+  // This step drives the LaRiMiT website and normally takes 30 to 60 seconds: show progress and give up after 3 minutes.
+  const started = Date.now();
+  const tick = setInterval(() => {
+    const s = Math.round((Date.now() - started) / 1000);
+    setStatus('Asking LaRiMiT... ' + s + ' s (usually 30 to 60 seconds, please do not close this page)');
+  }, 1000);
+  setStatus('Asking LaRiMiT... 0 s (usually 30 to 60 seconds, please do not close this page)');
+  const ctrl = new AbortController();
+  const giveUp = setTimeout(() => ctrl.abort(), 180000);
+  try{
+    const r = await fetch('/api/submit', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({values, priorities, submit: true}), signal: ctrl.signal});
+    if(!r.ok){
+      const t = await r.text();
+      let msg = t.slice(0, 200);
+      try{ msg = JSON.parse(t).detail || msg; }catch(e){}        // the server's errors are JSON {"detail": "..."}
+      throw new Error(msg);
+    }
+    const out = await r.json();
+    const params = entries.map(e => {
+      const st = stateOf(e);
+      return {label: e.label, value: e.kind === 'fixed' ? e.value : values[e.key],
+              note: st === 'uncertain' ? 'Uncertain (' + pct(e.conf) + '% sure)' : st === 'fixed' ? 'Set automatically' : st === 'manual' ? 'Entered by you' : !e.has ? 'Chosen by you' : ''};
+    });
+    sessionStorage.setItem('edits', JSON.stringify({values, priorities}));
+    sessionStorage.setItem('result', JSON.stringify({
+      rows: out.output, params,
+      priorities: PRIOS.map(([k, l]) => ({label: l, value: priorities[k]}))
+    }));
+    sessionStorage.removeItem('round');
+    location.href = 'game.html';
+  }catch(e){
+    setStatus(e.name === 'AbortError'
+      ? 'This is taking too long (over 3 minutes), so it was stopped. Please try again in a minute.'
+      : 'Submit failed: ' + e.message, true);
+    $('submit').disabled = false;
+  }finally{ clearInterval(tick); clearTimeout(giveUp); }
+}
+
+(async function(){
+  if(!analysis){
+    $('app').innerHTML = '<h2>No photo yet</h2><p class="lead">Upload a photo first.</p><a href="index.html">Go to upload</a>';
+    return;
+  }
+  if(!Object.keys(manual).length){ location.replace('manual.html'); return; }
+  const cfg = await (await fetch('/api/config')).json();
+  build(cfg);
+  $('submit').onclick = submit;
+})().catch(e => { $('app').textContent = 'Could not load the form: ' + e.message; });
+</script>
+</body>
+</html>
+
+
+
+

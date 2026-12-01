@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Landslide Simulator | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#2a303a; --muted:#6b7480; --line:#d9dde3; --blue:#337ab7; --blue-dark:#2e6da4; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:1100px;margin:0 auto;padding:18px 24px}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  main{max-width:1100px;margin:0 auto;padding:28px 24px 64px}
+  h2{font:700 1.9rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 8px}
+  h3{font:700 1.1rem Lato,"Helvetica Neue",Arial,sans-serif;margin:28px 0 8px}
+  .lead{color:var(--muted);margin:0 0 18px}
+
+  /* 16:9 box: the simulator's menus are laid out for a widescreen window */
+  #sim{position:relative;width:100%;aspect-ratio:16/9;background:#0f1318;border-radius:4px;overflow:hidden;border:1px solid var(--dark-2)}
+  #sim iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+         text-align:center;color:#e9e4d8;padding:20px;background:linear-gradient(180deg,rgba(15,19,24,.55),rgba(15,19,24,.85)),url("/static/landslide.jpg") center/cover}
+  #start p{margin:0;max-width:46ch;color:#d9d3c7}
+  #start button{font:700 1.05rem Lato,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:14px 34px;border:0;border-radius:4px;background:#f2efe8;color:#14181f;cursor:pointer}
+  #start button:hover{background:#fff}
+  #start button:focus-visible,.tools button:focus-visible,a.btn:focus-visible{outline:3px solid #c9a86a;outline-offset:3px}
+  #sim.running #start{display:none}
+
+  .tools{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0;align-items:center}
+  .tools button,a.btn{font:inherit;padding:10px 20px;border:1px solid var(--blue-dark);border-radius:4px;background:var(--blue);color:#fff;text-decoration:none;display:inline-block;cursor:pointer}
+  .tools button.alt,a.btn.alt{background:#fff;color:var(--blue)}
+  .tools button:disabled{opacity:.5;cursor:default}
+  .hint{color:var(--muted);font-size:.92rem;margin-left:auto}
+
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+  ul.keys{margin:0;padding-left:20px}
+  ul.keys li{margin-bottom:6px}
+  kbd{font:600 .85rem Consolas,monospace;background:#f1f3f6;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
+  .note{color:var(--muted);font-size:.92rem}
+  #touch{display:none;background:#fff7e0;border:1px solid #ecd9a0;border-radius:4px;padding:10px 14px;margin:0 0 16px}
+  @media (pointer:coarse){#touch{display:block}}
+  .links{margin-top:28px}
+  #caseBox{background:#f4f8fc;border:1px solid #cfe0f1;border-radius:4px;padding:6px 16px 12px;margin:0 0 16px}
+  #caseBox h3{margin:10px 0 6px}
+  #caseBox p{margin:0 0 8px}
+  #measureSel{font:inherit;padding:6px 8px;margin-left:6px;max-width:100%;border:1px solid var(--line);border-radius:4px;background:#fff}
+  #siteBox{border:1px solid var(--line);border-radius:4px;padding:2px 16px 10px;margin:0 0 16px}
+  #siteBox h3{margin:10px 0 4px}
+  #siteBox p{margin:0 0 8px}
+  #siteBox .fields{display:flex;flex-wrap:wrap;gap:12px 24px;margin:6px 0 8px}
+  #siteBox label{font-size:.95rem}
+  #siteBox input,#siteBox select{font:inherit;padding:5px 8px;margin-left:6px;border:1px solid var(--line);border-radius:4px;background:#fff}
+  #siteBox input{width:9em}
+</style>
+</head>
+<body>
+<header><div class="head-inner"><a href="home.html">SlopeWise</a></div></header>
+<main>
+  <h2>3D Landslide Simulator</h2>
+  <p class="lead">Build a 3D mountain from photos (or use the demo mountain), find the landslide hazards, choose fixes, then watch a physics-based landslide run down the slope.</p>
+  <p id="touch">This simulator needs a mouse and keyboard. It will not work well on a phone or tablet, so please open this page on a computer.</p>
+
+  <!-- Shown only when the player has a game in progress (see the script at the bottom). -->
+  <div id="caseBox" hidden>
+    <h3>Your case from the game</h3>
+    <p id="caseInfo"></p>
+    <label for="measureSel"><b>Measure to test:</b></label>
+    <select id="measureSel"></select>
+    <p class="note" id="measureInfo"></p>
+  </div>
+  <p id="noCase" class="note" hidden>No game in progress, so this is free play. To test a measure from your own case, <a href="index.html">play a round</a> first.</p>
+
+  <!-- Site facts the simulator can use. Rain and groundwater come from your case automatically; the sizes are optional. -->
+  <div id="siteBox">
+    <h3>Site details <span class="note">(optional)</span></h3>
+    <p class="note" id="waterInfo"></p>
+    <div class="fields">
+      <label>Width of the photo's view (m) <input id="inWidth" type="number" min="10" max="20000" step="10" placeholder="estimated"></label>
+      <label>Mountain relief, base to top (m) <input id="inHeight" type="number" min="10" max="5000" step="10" placeholder="estimated"></label>
+      <label>Soil on the slope
+        <select id="inSoil">
+          <option value="">None / I have no idea (typical mixed soil is assumed)</option>
+          <option value="clay">Clay (cohesive, takes water slowly)</option>
+          <option value="silt">Silt / loam</option>
+          <option value="sand">Sand / gravel (no cohesion, drains fast)</option>
+          <option value="weathered">Weathered rock (cemented, rough)</option>
+        </select></label>
+    </div>
+    <p class="note">If you know them, the sizes make the 3D model the right size, which fixes the slope angles that every stability result depends on; the soil type changes how strong the ground is, how fast it takes up water, and how well each fix works on it (for example drainage helps most on clay, while soil nails barely hold in loose sand). The sizes apply to photos you add in the simulator; everything takes effect when you start or restart it.</p>
+  </div>
+
+  <div id="sim">
+    <div id="start">
+      <p>Runs in your browser (WebGL2). Photos you add stay on your computer and are never uploaded.</p>
+      <button id="startBtn" type="button">Start simulator</button>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button id="fsBtn" type="button" class="alt" disabled>Full screen</button>
+    <button id="restartBtn" type="button" class="alt" disabled>Restart</button>
+    <span class="hint">Click inside the simulator once so the keyboard works.</span>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h3>How it works</h3>
+      <ul class="keys">
+        <li><b>1.</b> Load 1 to 4 photos of one mountain, or press <kbd>D</kbd> for the demo mountain.</li>
+        <li><b>2.</b> Tick the landslide problems you think exist.</li>
+        <li><b>3.</b> Pick up to 5 fixes and read your score out of 10, then press <kbd>V</kbd> (&ldquo;What the software found&rdquo;) to check which problems and fixes it chose and why.</li>
+        <li><b>4.</b> Press <kbd>Space</kbd> to trigger the landslide and see whether your fixes hold.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Controls</h3>
+      <ul class="keys">
+        <li>Rotate: left mouse drag &nbsp; Pan: right mouse drag &nbsp; Zoom: scroll</li>
+        <li><kbd>Space</kbd> trigger / pause &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>M</kbd> mitigation on/off</li>
+        <li><kbd>1</kbd> rain &nbsp; <kbd>2</kbd> quake &nbsp; <kbd>3</kbd> debris &nbsp; <kbd>4</kbd> rock &nbsp; <kbd>5</kbd> slump</li>
+        <li><kbd>C</kbd> slope heat map (with scale) &nbsp; <kbd>P</kbd> failure probability &nbsp; <kbd>[</kbd> <kbd>]</kbd> speed &nbsp; <kbd>/</kbd> search</li>
+      </ul>
+      <p class="note">Photos: JPG, PNG or BMP, at least 1000 px wide, taken level, with clear sky above the summit.</p>
+    </div>
+  </div>
+
+  <div class="links">
+    <a class="btn" href="simulation.html">Back to the case simulation</a>
+    <a class="btn alt" href="results.html">See full ranking</a>
+    <a class="btn alt" href="documentation.html#sim3d">How this simulator works</a>
+    <a class="btn alt" href="home.html">Home</a>
+  </div>
+</main>
+
+<script>
+(function () {
+  const box = document.getElementById('sim');
+  const startBtn = document.getElementById('startBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  let frame = null;
+
+  // ------------------------------------------------------------------------------------------------
+  // The player's case (saved by the game pages in sessionStorage) -> what the simulator is told.
+  // The simulator knows five scenarios and four kinds of mitigation "parts"; everything below that translates the
+  // website's wording (LaRiMiT movement types and measure names) into those lives here, so it can be tuned
+  // without rebuilding the simulator.
+  // ------------------------------------------------------------------------------------------------
+  const read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } };
+  const result = read('result'), round = read('round');
+  const param = label => {
+    const p = ((result && result.params) || []).find(x => (x.label || '').toLowerCase() === label.toLowerCase());
+    return ((p && p.value) || '').toString();
+  };
+
+  // Landslide type -> simulator scenario (rainfall | earthquake | debrisflow | rockavalanche | slump)
+  function scenarioForCase() {
+    const mv = param('Type of movement').toLowerCase(), mat = param('Material').toLowerCase(), depth = param('Depth of movement').toLowerCase();
+    if (/^(fall|topple)/.test(mv))  return ['rockavalanche', 'a ' + mv + ' of ' + (mat || 'rock') + ' is modelled as a rock avalanche'];
+    if (/^flow/.test(mv))           return ['debrisflow', 'a flow is modelled as a debris flow'];
+    if (/^spread/.test(mv))         return ['earthquake', 'a spread (liquefaction) is modelled as an earthquake-triggered slide'];
+    if (/^slide/.test(mv)) {
+      if (mat === 'rock')                                  return ['rockavalanche', 'a rock slide is modelled as a rock avalanche'];
+      if (/^(medium|deep|very deep)/.test(depth))          return ['slump', 'a deep slide is modelled as a rotational slump'];
+      return ['rainfall', 'a shallow slide is modelled as a rainfall-triggered slide'];
+    }
+    return ['rainfall', 'the movement type is unknown, so a rainfall-triggered slide is used'];
+  }
+
+  // Measure name -> mitigation parts. First matching rule wins. Parts: drain, cohesion, barrier, buttress.
+  const MEASURE_RULES = [
+    [/warning|monitor|evacuat|zoning|relocat|avoid|land.?use|awareness|restrict|insurance|signage/i, [], 'acts on people and exposure, not on the slide'],
+    [/catch|barrier|fence|\bnet|check.?dam|\bdam\b|bund|deflect|shed|trap|flume|baffle/i,            ['barrier'], 'stops or slows the runout'],
+    [/retaining|crib|gabion|\bwall/i,                                                                  ['barrier', 'buttress'], 'holds the ground and stops runout'],
+    [/drain|sump|gutter|culvert|pump|dewater|trench|infiltrat|water\s+(management|collection)/i,       ['drain'], 'lowers water pressure in the soil'],
+    [/scaling|trimming|scale\s+(off|loose)|remov\w*\s+(of\s+)?(loose|unstable|overhang)|source\s+(removal|control|stabili)|unloading\s+of\s+the\s+(head|crest)/i, ['source'], 'removes the loose material that would be released'],
+    [/nail|anchor|bolt|geogrid|geotextile|reinforc|pile|shotcrete|vegetat|live\s+(stake|pole)|grass|tree|plant|bio|fascine|brush|wattle|hedge|root|seed|mulch|stabili[sz]/i,
+                                                                                                       ['cohesion'], 'strengthens the ground'],
+    [/buttress|berm|counterweight|toe|riprap|armou?r|revetment|fill|regrad|bench|terrac|excavat|unload|reshap|flatten/i,        ['buttress'], 'adds weight or removes load to resist movement'],
+  ];
+  function partsForMeasure(name) {
+    for (const [re, parts, why] of MEASURE_RULES) if (re.test(name)) return {parts, why, known: true};
+    return {parts: [], why: 'is not recognised, so no physical effect is simulated', known: false};
+  }
+  const PART_WORDS = {drain: 'drainage', cohesion: 'root/nail strengthening', barrier: 'a catch barrier', buttress: 'a toe buttress', source: 'removal of the loose source material'};
+
+  // The choices offered: the four answer options from the game (the player's own pick first) plus a no-measure baseline.
+  const choices = [];
+  if (round && Array.isArray(round.options) && round.answered !== null && round.answered !== undefined) {
+    round.options.forEach((o, i) => choices.push({label: o.measure, mine: i === round.answered, best: i === round.correctIndex}));
+    choices.sort((a, b) => (b.mine - a.mine));
+  }
+  choices.push({label: 'None (baseline, no measure)', none: true});
+  const hasCase = choices.length > 1;
+
+  // Site water conditions from the case (the game saved them): rain over the 30 days before the photo (from its GPS and date)
+  // and the groundwater class the player confirmed. Both are optional; the simulator uses what it is given.
+  const analysis = read('analysis');
+  const rainMm = analysis && analysis.meta && typeof analysis.meta.rain_mm === 'number' ? analysis.meta.rain_mm : null;
+  const waterClass = param('Groundwater');                      // Artesian | High | Low | Absent | Not relevant/Not sure
+  const waterKnown = /^(artesian|high|low|absent)/i.test(waterClass);
+  if (rainMm !== null || waterKnown)
+    document.getElementById('waterInfo').textContent = 'Using your case: ' + [
+      rainMm !== null ? rainMm + ' mm of rain in the 30 days before the photo' : '',
+      waterKnown ? 'groundwater ' + waterClass.toLowerCase() : ''].filter(Boolean).join(', ') + '. A wetter month saturates the soil sooner.';
+  else document.getElementById('waterInfo').textContent = 'No rainfall or groundwater information from a game case: the soil starts dry and a normal storm is used.';
+
+  // The soil chosen on the photo page (optional) is the starting value of the dropdown; changing it here is remembered too.
+  const soilSel = document.getElementById('inSoil');
+  try { const s = sessionStorage.getItem('soil'); if (s) soilSel.value = s; } catch (e) {}
+  soilSel.addEventListener('change', () => {
+    try { soilSel.value ? sessionStorage.setItem('soil', soilSel.value) : sessionStorage.removeItem('soil'); } catch (e) {}
+  });
+
+  // Everything the simulator should know when it starts, as address parameters (see web/shell.html in the simulator project).
+  function buildQuery(choice) {
+    const q = new URLSearchParams();
+    if (choice) {
+      const [scenario] = scenarioForCase();
+      const parts = choice.none ? [] : partsForMeasure(choice.label).parts;
+      q.set('scenario', scenario); q.set('parts', parts.length ? parts.join(',') : 'none'); q.set('label', choice.label);
+    }
+    if (rainMm !== null) q.set('rain', String(rainMm));
+    if (waterKnown) q.set('water', waterClass);
+    const w = parseFloat(document.getElementById('inWidth').value), h = parseFloat(document.getElementById('inHeight').value);
+    if (w > 0) q.set('width', String(w));
+    if (h > 0) q.set('height', String(h));
+    const soil = document.getElementById('inSoil').value;
+    if (soil) q.set('soil', soil);
+    const s = q.toString();
+    return s ? '?' + s : '';
+  }
+
+  const sel = document.getElementById('measureSel');
+  function describe() {
+    const c = choices[sel.selectedIndex];
+    const box = document.getElementById('measureInfo');
+    if (c.none) { box.textContent = 'The same slide with nothing built, to compare against.'; return; }
+    const m = partsForMeasure(c.label);
+    box.textContent = m.known
+      ? (m.parts.length ? 'Simulated as ' + m.parts.map(p => PART_WORDS[p]).join(' and ') : 'This measure ' + m.why + ', so the slide runs unchanged.')
+        + (m.parts.length ? ' (' + m.why + ').' : '')
+      : 'This measure ' + m.why + '.';
+  }
+  if (hasCase) {
+    const [, why] = scenarioForCase();
+    document.getElementById('caseBox').hidden = false;
+    document.getElementById('caseInfo').textContent =
+      [param('Type of movement'), param('Material'), param('Depth of movement')].filter(Boolean).join(', ') + ': ' + why + '.';
+    choices.forEach((c, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = c.label + (c.mine ? ' (your choice)' : '') + (c.best ? ' (top-scoring)' : '');
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => { describe(); if (frame) launch(); });     // re-run with the newly selected measure
+    describe();
+  } else {
+    const nc = document.getElementById('noCase');
+    nc.hidden = false;
+    if (result) nc.innerHTML = 'You have a case but have not chosen a measure yet. <a href="game.html">Answer the question</a> to test your own measure here; until then this is free play.';
+  }
+
+  // The iframe is only created on click, so the simulator (WebGL + 0.6 MB download) never loads for visitors who do not want it.
+  function launch() {
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.title = '3D Landslide Simulator';
+    frame.setAttribute('allowfullscreen', '');
+    frame.src = '/sim3d/index.html' + buildQuery(hasCase ? choices[sel.selectedIndex] : null);
+    box.appendChild(frame);
+    box.classList.add('running');
+    fsBtn.disabled = restartBtn.disabled = false;
+    frame.addEventListener('load', () => frame.focus());
+  }
+  startBtn.addEventListener('click', launch);
+  restartBtn.addEventListener('click', launch);
+  fsBtn.addEventListener('click', () => {
+    if (!frame) return;
+    const go = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (go) go.call(box).then(() => frame.focus()).catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => { if (frame && document.fullscreenElement) frame.focus(); });
+})();
+</script>
+</body>
+</html>

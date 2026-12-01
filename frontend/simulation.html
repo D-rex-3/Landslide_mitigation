@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#2a303a; --muted:#6b7480; --line:#d9dde3; --blue:#337ab7; --blue-dark:#2e6da4; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:880px;margin:0 auto;padding:18px 24px}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  main{max-width:880px;margin:0 auto;padding:28px 24px 64px}
+  h2{font:700 1.9rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 8px}
+  .lead{color:var(--muted)}
+  #stage{border:2px dashed #aeb5bf;border-radius:4px;min-height:280px;display:flex;align-items:center;justify-content:center;
+         text-align:center;color:var(--muted);margin:20px 0;padding:20px;background:#fafbfc}
+  a.btn{font:inherit;padding:10px 20px;border:1px solid var(--blue-dark);border-radius:4px;background:var(--blue);color:#fff;text-decoration:none;display:inline-block;margin-right:10px}
+  a.btn.alt{background:#fff;color:var(--blue)}
+</style>
+</head>
+<body>
+<header><div class="head-inner"><a href="home.html">SlopeWise</a></div></header>
+<main>
+  <h2>Simulation</h2>
+  <p class="lead" id="what"></p>
+  <div id="stage">
+    <div>
+      <p style="margin:0 0 14px">Watch a physics-based landslide run down a 3D mountain, and test whether fixes like the one you chose would hold.</p>
+      <a class="btn" href="landslide3d.html" style="margin:0">Open the 3D landslide simulator</a>
+    </div>
+  </div>
+  <a class="btn" href="index.html">Play another photo</a><a class="btn alt" href="results.html">See full ranking</a><a class="btn alt" href="documentation.html">Documentation</a>
+</main>
+<script>
+const read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch(e){ return null; } };
+const round = read('round'), result = read('result');
+// Data available to the simulation:
+//   result.params     -> the case parameters (label, value)
+//   result.priorities -> the four priority sliders
+//   round.options[round.answered] -> the measure the player chose (id, measure, score)
+//   round.correctIndex            -> index of the highest-scoring option
+const what = document.getElementById('what');
+if(round && round.answered !== null){
+  const c = round.options[round.answered];
+  what.textContent = 'Chosen measure: ' + c.measure + (round.answered === round.correctIndex ? ' (the highest-scoring option).' : '.');
+} else {
+  what.textContent = 'Answer the question first to unlock the simulation.';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#333; --muted:#6b7480; --line:#ddd; --blue:#337ab7; --blue-dark:#2e6da4; --warn:#9a5b00; --warn-bg:#fdf3e1; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:880px;margin:0 auto;padding:18px 24px}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  main{max-width:880px;margin:0 auto;padding:28px 24px 64px}
+  h2{font:700 1.9rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 16px}
+  h3{font:700 1.3rem/1.2 Lato,"Helvetica Neue",Arial,sans-serif;margin:34px 0 12px}
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;margin-bottom:12px}
+  .bar select{height:34px;padding:4px 10px;border:1px solid #ccc;border-radius:4px;background:#fff;font:inherit;font-weight:400}
+  .wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;border:1px solid var(--line)}
+  th,td{text-align:left;padding:12px 10px;border:1px solid var(--line);vertical-align:top}
+  thead th{border-bottom:2px solid var(--line);font-weight:700;white-space:nowrap}
+  thead th.sort{cursor:pointer;user-select:none}
+  thead th.sort::after{content:"\21C5";float:right;color:#bbb;font-size:.8rem;margin-left:10px}
+  thead th.asc::after{content:"\25B2";color:#555}
+  thead th.desc::after{content:"\25BC";color:#555}
+  td.id{color:var(--blue);font-weight:700;white-space:nowrap}
+  td.measure,td.score{font-weight:700}
+  td.score{white-space:nowrap}
+  .pager{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  button,a.btn{font:inherit;padding:8px 18px;border:1px solid var(--blue-dark);border-radius:4px;background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+  button:hover:not(:disabled),a.btn:hover{background:var(--blue-dark)}
+  button:disabled{opacity:.5;cursor:default}
+  a.btn.alt,button.alt{background:#fff;color:var(--blue);}
+  .tag{display:inline-block;font-size:.8rem;padding:1px 8px;border-radius:3px;background:var(--warn-bg);color:var(--warn);font-weight:700}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+  pre{white-space:pre-wrap;background:#f7f7f7;border:1px solid var(--line);padding:12px;border-radius:4px}
+  .empty{color:var(--muted)}
+  @media print{header,.actions,.pager,.bar select{display:none}}
+</style>
+</head>
+<body>
+<header><div class="head-inner"><a href="home.html">SlopeWise</a></div></header>
+<main id="app"></main>
+
+<script>
+const app = document.getElementById('app');
+const data = (() => { try { return JSON.parse(sessionStorage.getItem('result')); } catch(e){ return null; } })();
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
+
+// Accepts [{id, measure, score}], [[id, measure, score]] or a {rows: [...]} wrapper
+function normalize(raw){
+  if(raw && !Array.isArray(raw) && Array.isArray(raw.rows)) raw = raw.rows;
+  if(!Array.isArray(raw)) return null;
+  const rows = raw.map(r => {
+    if(Array.isArray(r)) return {id: String(r[0] ?? ''), measure: String(r[1] ?? ''), score: Number(r[2])};
+    const k = Object.fromEntries(Object.entries(r || {}).map(([a, b]) => [a.toLowerCase(), b]));
+    return {id: String(k.id ?? ''), measure: String(k.measure ?? k.name ?? ''), score: Number(k.score)};
+  });
+  return rows.every(r => r.measure) ? rows : null;
+}
+
+if(!data){
+  app.append(el('h2', '', 'No results yet'), el('p', 'empty', 'Upload a photo and submit the case parameters first.'));
+  const a = el('a', 'btn', 'Go to upload'); a.href = 'index.html'; app.appendChild(a);
+} else {
+  app.appendChild(el('h2', '', 'Results'));
+  const rows = normalize(data.rows);
+
+  if(!rows || !rows.length){
+    app.appendChild(el('p', 'empty', 'No ranked measures came back from the backend.'));
+    if(data.rows) app.appendChild(el('pre', '', typeof data.rows === 'string' ? data.rows : JSON.stringify(data.rows, null, 2)));
+  } else {
+    let size = 25, page = 0, key = 'score', dir = -1;
+    const bar = el('div', 'bar'), info = el('span');
+    const sel = document.createElement('select');
+    [10, 25, 50, 100].forEach(n => sel.add(new Option(n, n))); sel.value = 25;
+    bar.append(info, sel, el('span', '', 'rows per page'));
+    const wrap = el('div', 'wrap'), table = el('table');
+    const head = el('tr');
+    [['id', 'ID'], ['measure', 'Measure'], ['score', 'Score']].forEach(([k, t]) => {
+      const th = el('th', 'sort', t); th.dataset.k = k;
+      th.onclick = () => { dir = key === k ? -dir : (k === 'score' ? -1 : 1); key = k; page = 0; draw(); };
+      head.appendChild(th);
+    });
+    const thead = el('thead'); thead.appendChild(head);
+    const tbody = el('tbody'); table.append(thead, tbody); wrap.appendChild(table);
+    const pager = el('div', 'pager'), prev = el('button', 'alt', 'Previous'), next = el('button', 'alt', 'Next');
+    pager.append(prev, next);
+    app.append(bar, wrap, pager);
+
+    function draw(){
+      const sorted = [...rows].sort((a, b) => key === 'score' ? (a.score - b.score) * dir
+        : a[key].localeCompare(b[key], undefined, {numeric: true}) * dir);
+      const pages = Math.max(1, Math.ceil(sorted.length / size));
+      page = Math.min(page, pages - 1);
+      const from = page * size, to = Math.min(from + size, sorted.length);
+      info.textContent = `Showing ${from + 1} to ${to} of ${sorted.length} rows`;
+      tbody.innerHTML = '';
+      sorted.slice(from, to).forEach(r => {
+        const tr = el('tr');
+        tr.append(el('td', 'id', r.id), el('td', 'measure', r.measure), el('td', 'score', isNaN(r.score) ? '' : r.score.toFixed(2)));
+        tbody.appendChild(tr);
+      });
+      head.querySelectorAll('th').forEach(th => th.className = 'sort' + (th.dataset.k === key ? (dir > 0 ? ' asc' : ' desc') : ''));
+      prev.disabled = page === 0; next.disabled = page >= pages - 1;
+      pager.style.display = pages > 1 ? 'flex' : 'none';
+    }
+    sel.onchange = () => { size = Number(sel.value); page = 0; draw(); };
+    prev.onclick = () => { page--; draw(); };
+    next.onclick = () => { page++; draw(); };
+    draw();
+  }
+
+  // Parameters behind the ranking
+  app.appendChild(el('h3', '', 'Case parameters used'));
+  const t = el('table'), tb = el('tbody');
+  (data.params || []).forEach(p => {
+    const tr = el('tr'), th = el('th', '', p.label); th.style.width = '42%'; th.style.background = '#fafafa';
+    const td = el('td', '', p.value || 'Not set');
+    if(p.note){ const tag = el('span', p.note.startsWith('Uncertain') ? 'tag' : 'empty', p.note); td.append(' ', tag); }
+    tr.append(th, td); tb.appendChild(tr);
+  });
+  (data.priorities || []).forEach(p => {
+    const tr = el('tr'), th = el('th', '', p.label); th.style.background = '#fafafa';
+    tr.append(th, el('td', '', String(p.value))); tb.appendChild(tr);
+  });
+  t.appendChild(tb); const w2 = el('div', 'wrap'); w2.appendChild(t); app.appendChild(w2);
+
+  const actions = el('div', 'actions');
+  const edit = el('a', 'btn', 'Edit parameters'); edit.href = 'form.html';
+  const again = el('a', 'btn alt', 'Analyze another photo'); again.href = 'index.html';
+  const pr = el('button', 'alt', 'Print'); pr.onclick = () => window.print();
+  actions.append(edit, again, pr); app.appendChild(actions);
+}
+</script>
+</body>
+</html>

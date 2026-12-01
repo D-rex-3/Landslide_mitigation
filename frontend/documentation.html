@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#2a303a; --muted:#6b7480; --line:#d9dde3; --blue:#337ab7; --blue-dark:#2e6da4;
+         --soft:#f4f8fc; --soft-line:#cfe0f1; --warn:#fff7e0; --warn-line:#ecd9a0; --code:#f1f3f6; }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:1180px;margin:0 auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  .head-inner nav a{font:400 .95rem Lato,Arial,sans-serif;margin-left:18px;opacity:.85}
+  .head-inner nav a:hover{opacity:1;text-decoration:underline}
+
+  .layout{max-width:1180px;margin:0 auto;padding:28px 24px 80px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px}
+  @media (max-width:980px){ .layout{grid-template-columns:1fr} aside.toc{position:static!important;max-height:none!important} }
+  aside.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:.92rem;border-right:1px solid var(--line);padding-right:16px}
+  aside.toc h2{font:700 .8rem Lato,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  aside.toc a{display:block;color:var(--ink);text-decoration:none;padding:3px 0 3px 10px;border-left:3px solid transparent}
+  aside.toc a.sub{padding-left:24px;font-size:.88rem;color:var(--muted)}
+  aside.toc a:hover{color:var(--blue)}
+  aside.toc a.on{border-left-color:var(--blue);color:var(--blue);font-weight:700}
+
+  main{min-width:0}
+  h1{font:700 2.2rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 8px}
+  h2{font:700 1.7rem/1.2 Lato,"Helvetica Neue",Arial,sans-serif;margin:56px 0 10px;padding-top:8px;border-top:2px solid var(--line)}
+  h3{font:700 1.2rem/1.25 Lato,"Helvetica Neue",Arial,sans-serif;margin:34px 0 8px}
+  h4{font:700 1rem Lato,"Helvetica Neue",Arial,sans-serif;margin:22px 0 6px;color:var(--dark-2)}
+  p{margin:0 0 12px}
+  .lead{font-size:1.1rem;color:var(--muted)}
+  a{color:var(--blue)}
+  ul,ol{margin:0 0 14px;padding-left:22px} li{margin-bottom:5px}
+  code{font:600 .88em Consolas,Menlo,monospace;background:var(--code);border-radius:3px;padding:1px 5px}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:4px;padding:12px 14px;overflow:auto;font:.9rem/1.5 Consolas,Menlo,monospace;margin:0 0 16px}
+  pre code{background:none;padding:0;font-weight:400}
+  kbd{font:600 .85rem Consolas,monospace;background:var(--code);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
+
+  .formula{background:var(--soft);border:1px solid var(--soft-line);border-left:4px solid var(--blue);border-radius:4px;padding:10px 16px;margin:12px 0 14px;font:1.02rem/1.7 "Cambria Math","Times New Roman",serif;overflow-x:auto}
+  .formula .where{display:block;font:.88rem/1.5 Lato,Arial,sans-serif;color:var(--muted);margin-top:4px}
+  .box{border:1px solid var(--soft-line);background:var(--soft);border-radius:4px;padding:10px 16px;margin:14px 0}
+  .box.warn{background:var(--warn);border-color:var(--warn-line)}
+  .box p:last-child,.box ul:last-child{margin-bottom:0}
+  .box b.t{display:block;margin-bottom:2px}
+
+  table{border-collapse:collapse;width:100%;margin:10px 0 18px;font-size:.94rem}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6;font-weight:700}
+  .tw{overflow-x:auto}
+  td.v{text-align:center;font-variant-numeric:tabular-nums;min-width:44px}
+  table.matrix th:first-child,table.matrix td:first-child{position:sticky;left:0;background:#fff}
+  .num td:nth-child(n+2){font-variant-numeric:tabular-nums}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:14px 0}
+  .card{border:1px solid var(--line);border-radius:6px;padding:12px 16px;background:#fff}
+  .card h4{margin-top:0}
+  .tag{display:inline-block;font:700 .72rem Lato,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--code);border-radius:3px;padding:1px 7px;margin-right:6px;color:var(--muted)}
+
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+  .flow div{flex:1 1 150px;border:1px solid var(--soft-line);background:var(--soft);border-radius:4px;padding:8px 10px;font-size:.9rem;position:relative}
+  .flow div b{display:block;font-size:.85rem;color:var(--blue-dark)}
+  .flow div:not(:last-child)::after{content:"\2192";position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;background:#fff}
+  figure{margin:14px 0;text-align:center} figcaption{font-size:.88rem;color:var(--muted);margin-top:4px}
+  .small{font-size:.9rem;color:var(--muted)}
+  .top{display:inline-block;margin-top:10px;font-size:.88rem}
+  @media print{ aside.toc,header{display:none} .layout{display:block} h2{break-after:avoid} }
+</style>
+</head>
+<body>
+<header><div class="head-inner">
+  <a href="home.html">SlopeWise</a>
+  <nav><a href="home.html">Home</a><a href="landslide3d.html">3D Simulator</a><a href="index.html">Play</a></nav>
+</div></header>
+
+<div class="layout">
+<aside class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <a href="#overview">Overview</a>
+  <a href="#basics">1. Landslide basics</a>
+  <a href="#problems">2. The nine landslide problems</a>
+  <a href="#mitigations">3. Mitigation measures</a>
+  <a class="sub" href="#matrix">Effectiveness table</a>
+  <a class="sub" href="#soilfix">Soil changes the fixes</a>
+  <a href="#software">4. How the software works</a>
+  <a class="sub" href="#game">The game on the website</a>
+  <a class="sub" href="#backend">Behind the scenes</a>
+  <a class="sub" href="#sim3d">The 3D simulator</a>
+  <a class="sub" href="#bridge">How they talk</a>
+  <a href="#physics">5. The physics in detail</a>
+  <a class="sub" href="#p-terrain">Terrain, slope and ground</a>
+  <a class="sub" href="#p-find">Finding the problems</a>
+  <a class="sub" href="#p-infinite">Shallow slide (infinite slope)</a>
+  <a class="sub" href="#p-water">Rain and groundwater</a>
+  <a class="sub" href="#p-quake">Earthquakes (Newmark)</a>
+  <a class="sub" href="#p-slump">Rotational slump (Bishop)</a>
+  <a class="sub" href="#p-release">Debris flow, rock avalanche</a>
+  <a class="sub" href="#p-runout">Runout: the flow equations</a>
+  <a class="sub" href="#p-entrain">Entrainment</a>
+  <a class="sub" href="#p-mit">Mitigation in the model</a>
+  <a class="sub" href="#p-prob">Failure probability map</a>
+  <a class="sub" href="#p-score">Scoring maths</a>
+  <a class="sub" href="#p-photo">Photo to 3D model</a>
+  <a class="sub" href="#p-results">Example results</a>
+  <a class="sub" href="#p-limits">Assumptions and limits</a>
+  <a href="#setup">6. Setup and running</a>
+  <a href="#refs">7. References</a>
+</aside>
+
+<main>
+<h1 id="overview">SlopeWise documentation</h1>
+<p class="lead">What landslides are, how they are fixed, how this software finds the problems and tests the fixes, and the physics it uses. Sections 1 to 3 explain the engineering, section 4 the software, section 5 the maths, and section 6 how to install and run everything.</p>
+
+<div class="box warn"><b class="t">Read this first: it is a teaching model</b>
+<p>The 3D simulator uses real engineering equations (infinite-slope stability, Newmark sliding block, Bishop slices, a depth-averaged flow model), but with simplified, generic inputs, on a 3D shape that is estimated from a photo. It teaches how landslides behave and how fixes compare. It is <b>not</b> a substitute for a site investigation by a geotechnical engineer, and its results must never be used to design or approve real works.</p></div>
+
+<!-- ========================================================================================== -->
+<h2 id="basics">1. Landslide basics</h2>
+<p>A landslide is the movement of rock, soil or debris down a slope. It happens when the forces that pull the material down the slope (its weight along the slope, called the <b>driving force</b>) become larger than the forces that hold it in place (friction and cohesion along the potential failure surface, called the <b>resisting force</b>). Engineers express this as the <b>Factor of Safety</b>:</p>
+<div class="formula">FS = resisting force ÷ driving force
+<span class="where">FS &gt; 1: stable.  FS = 1: on the point of failing.  FS &lt; 1: the slope fails.</span></div>
+
+<h3>What pushes a slope towards failure</h3>
+<table>
+<tr><th style="width:24%">Cause</th><th>How it lowers the Factor of Safety</th></tr>
+<tr><td><b>Steepness</b></td><td>The steeper the slope, the larger the part of the weight that acts along it and the smaller the part that presses the material onto the slope (which creates friction).</td></tr>
+<tr><td><b>Water</b></td><td>Rain and groundwater fill the pores between soil grains. The water pressure (<i>pore pressure</i>) pushes the grains apart, cancels part of their contact stress, and so cuts friction. This is the single biggest trigger of rain-induced slides. Water also adds weight.</td></tr>
+<tr><td><b>Earthquake shaking</b></td><td>Shaking adds a temporary extra sideways force (and can liquefy loose, wet soil). Even if each pulse is short, the ground can creep downslope a little each time.</td></tr>
+<tr><td><b>Weak or loose ground</b></td><td>Thin, loose or clay-rich soil over harder rock, or fractured rock, has little cohesion and low friction.</td></tr>
+<tr><td><b>Loss of vegetation</b></td><td>Roots bind soil (adding cohesion) and plants remove water. Clearing, fire or road building removes both.</td></tr>
+<tr><td><b>Cutting or loading the slope</b></td><td>Excavating at the toe removes support. Piling fill or buildings on top adds weight. Both are human causes.</td></tr>
+<tr><td><b>Freeze and thaw, weathering</b></td><td>Ice wedges open cracks in rock; weathering turns rock into weak soil. Blocks eventually come loose.</td></tr>
+</table>
+
+<h3>Types of landslide</h3>
+<p>The standard classification (Varnes 1978; Cruden and Varnes 1996) names the type of <b>movement</b> and the <b>material</b>. This is also what the website asks about when you describe your photo.</p>
+<table>
+<tr><th>Movement</th><th>What happens</th><th>Typical speed</th></tr>
+<tr><td>Fall</td><td>Rock or soil detaches from a steep face and drops, bounces and rolls.</td><td>Very fast</td></tr>
+<tr><td>Topple</td><td>Blocks rotate forward about a point at their base and tip over.</td><td>Fast</td></tr>
+<tr><td>Slide</td><td>A mass moves along a failure surface. <i>Translational</i> if the surface is roughly planar (shallow slides); <i>rotational</i> if it is curved like a spoon (slumps).</td><td>Slow to fast</td></tr>
+<tr><td>Spread</td><td>Ground breaks up and moves sideways, often through liquefaction of a soft layer in an earthquake.</td><td>Slow to very fast</td></tr>
+<tr><td>Flow</td><td>The material moves like a fluid (mud, debris, saturated soil, rock avalanche).</td><td>Fast to extremely fast</td></tr>
+</table>
+<p><b>Material</b> is <i>earth</i> (mostly fine soil), <i>debris</i> (a mix of coarse and fine particles) or <i>rock</i>. <b>Depth</b> ranges from surficial (under 0.5 m) to very deep (over 15 m); deep slides involve more material and are far harder to stop.</p>
+<a class="top" href="#overview">Back to top</a>
+
+<!-- ========================================================================================== -->
+<h2 id="problems">2. The nine landslide problems</h2>
+<p>The simulator works with nine problems. The first six can be run as a physics simulation; the last three (lateral spread, toe erosion, gully erosion) are found and scored by the site analysis only, because they are processes that build up over years or need liquefaction or river models the simulator does not have. For each: what it is, the physics behind it, the evidence the software looks for on a mountain, and what works against it.</p>
+
+<div class="cards">
+<div class="card"><h4>2.1 Shallow soil slide</h4>
+<p><span class="tag">Rain</span><span class="tag">Translational slide</span></p>
+<p>A thin layer of soil (about 1 to 3 m) slips over bedrock or a clay layer, usually after heavy rain, on a steep slope that is bare or thinly vegetated.</p>
+<p><b>Physics:</b> infinite-slope failure. Rain raises pore pressure until friction and cohesion cannot hold the soil layer.</p>
+<p><b>Software looks for:</b> bare soil, and thin vegetation counted at 55 %, on slopes of 28 to 46 degrees.</p>
+<p><b>Best fixes:</b> drainage, soil nails, vegetation, regrading, retaining wall.</p></div>
+
+<div class="card"><h4>2.2 Rockfall and rock avalanche</h4>
+<p><span class="tag">Gravity</span><span class="tag">Fall</span></p>
+<p>Blocks break off steep rock faces (freeze-thaw, roots, shaking), then fall, bounce and roll. A very large event becomes a rock avalanche that flows like a granular fluid.</p>
+<p><b>Physics:</b> free fall and impact, then, for avalanches, granular flow with low friction at high speed.</p>
+<p><b>Software looks for:</b> bare rock steeper than 40 degrees, and cliffs over 55 degrees counted at half weight.</p>
+<p><b>Best fixes:</b> rock bolts and anchors, catch ditch and berm, flexible barrier or net.</p></div>
+
+<div class="card"><h4>2.3 Debris flow</h4>
+<p><span class="tag">Rain</span><span class="tag">Flow</span></p>
+<p>Saturated soil, rock and water surge down a gully as a fast slurry. It needs loose material on steep ground plus a channel that focuses the flow, and it can travel kilometres.</p>
+<p><b>Physics:</b> a fluid-like flow with very low effective friction because the pore water carries part of the weight.</p>
+<p><b>Software looks for:</b> channels (many cells draining together) on 14 to 45 degree slopes, with steep loose soil around them.</p>
+<p><b>Best fixes:</b> check dams, flexible barriers, early warning, drainage.</p></div>
+
+<div class="card"><h4>2.4 Earthquake-triggered slide</h4>
+<p><span class="tag">Shaking</span><span class="tag">Slide or spread</span></p>
+<p>Shaking briefly exceeds the slope's <i>yield acceleration</i>, so loose, steep ground slides a little with each strong pulse, or loses strength entirely.</p>
+<p><b>Physics:</b> Newmark sliding-block behaviour: the ground slips only while the shaking acceleration is above the yield value.</p>
+<p><b>Software looks for:</b> the share of the mountain steeper than 30 degrees.</p>
+<p><b>Best fixes:</b> soil nails and geogrid, retaining wall, regrading, toe buttress, rock bolts.</p></div>
+
+<div class="card"><h4>2.5 Rotational slump</h4>
+<p><span class="tag">Groundwater</span><span class="tag">Rotational slide</span></p>
+<p>A deep, spoon-shaped slip surface in cohesive soil: the head drops, the toe bulges. Often triggered by rising groundwater on moderate slopes, and slow but destructive.</p>
+<p><b>Physics:</b> failure along a circular arc, analysed by slicing the sliding mass (Bishop's method).</p>
+<p><b>Software looks for:</b> soil on moderate 12 to 30 degree slopes.</p>
+<p><b>Best fixes:</b> toe buttress, drainage, regrading, retaining wall, soil nails.</p></div>
+
+<div class="card"><h4>2.6 Snow avalanche</h4>
+<p><span class="tag">Snow</span><span class="tag">Flow</span></p>
+<p>A snow slab releases on a 30 to 45 degree slope and flows at high speed. It is only a problem where snow lies on steep ground.</p>
+<p><b>Physics:</b> slab release on a weak layer, then fast granular flow.</p>
+<p><b>Software looks for:</b> snow on slopes of 25 to 55 degrees. <i>The simulator has no separate snow model: it runs the rock-avalanche flow as the closest granular-flow model.</i></p>
+<p><b>Best fixes:</b> snow fences and avalanche sheds, flexible barriers, early warning.</p></div>
+
+<div class="card"><h4>2.7 Lateral spread (liquefaction)</h4>
+<p><span class="tag">Shaking</span><span class="tag">Spread</span></p>
+<p>Loose, saturated sand or silt on a very gentle slope (1 to 6 degrees) loses its strength when shaken hard, and the ground above it spreads sideways, often towards a river, lake or cut. It can move metres on almost flat ground and wrecks pipes, roads and foundations.</p>
+<p><b>Physics:</b> cyclic shaking raises the pore-water pressure until it equals the stress between the grains, so the effective stress and the friction fall towards zero. The soil behaves like a liquid until the water drains.</p>
+<p><b>Software looks for:</b> soil or vegetation on gentle 1 to 10 degree slopes low on the mountain. The risk is full if water is visible in the picture and cut to 30 % if it is not, because liquefaction needs shallow groundwater. Sand and silt raise it; clay and weathered rock lower it.</p>
+<p><b>Best fixes:</b> ground improvement (compaction, stone columns, grouting), land-use zoning, piles, drainage.</p></div>
+
+<div class="card"><h4>2.8 Toe erosion / undercutting</h4>
+<p><span class="tag">Water</span><span class="tag">Erosion</span></p>
+<p>A stream, river or waves cut away the foot of a slope. The ground above loses its support and slides, and the slide repeats as the toe is cut back.</p>
+<p><b>Physics:</b> removing the toe removes the resisting weight at the place where it matters most, so the factor of safety drops (the same reason a toe buttress helps a slump).</p>
+<p><b>Software looks for:</b> steep ground (25 degrees or more) within five grid cells of water. No water in the picture means no risk.</p>
+<p><b>Best fixes:</b> toe armour (riprap, revetment), toe buttress, retaining wall, piles, land-use zoning.</p></div>
+
+<div class="card"><h4>2.9 Gully and surface erosion</h4>
+<p><span class="tag">Rain</span><span class="tag">Erosion</span></p>
+<p>Running water cuts rills and then gullies into bare, loose soil. Gullies grow uphill, undermine the slope, and supply the loose material that debris flows later carry away.</p>
+<p><b>Physics:</b> the shear stress of the flowing water exceeds what the soil surface can resist, and it grows with the catchment draining through a point.</p>
+<p><b>Software looks for:</b> bare soil on 12 to 35 degree slopes, together with drainage channels that concentrate the runoff.</p>
+<p><b>Best fixes:</b> erosion-control mats and mulch, vegetation, check dams, slope regrading, drainage.</p></div>
+</div>
+<a class="top" href="#overview">Back to top</a>
+
+<!-- ========================================================================================== -->
+<h2 id="mitigations">3. Mitigation measures</h2>
+<p>A mitigation measure does one of three things: it <b>strengthens the ground</b> (so the slide does not start), it <b>reduces the driving force or water</b>, or it <b>stops or avoids the consequences</b> (so a slide that does start does no harm). The simulator knows 18 measures.</p>
+
+<table>
+<tr><th style="width:22%">Measure</th><th style="width:16%">Group</th><th>How it works, and its limits</th></tr>
+<tr><td>Surface and subsurface drainage</td><td>Reduce water</td><td>Ditches, drain pipes and horizontal drains lower the pore-water pressure, the biggest trigger of rain-induced slides. Must be maintained, or it blocks.</td></tr>
+<tr><td>Vegetation / bio-engineering</td><td>Strengthen</td><td>Roots add cohesion and plants take up water. Reaches only shallow soil, so it does little against deep slides or rock.</td></tr>
+<tr><td>Soil nails and geogrid</td><td>Strengthen</td><td>Steel bars grouted into the slope pin the soil mass to stable ground behind it; geogrid sheets reinforce the soil. Works on soil, not on large deep slides.</td></tr>
+<tr><td>Retaining wall</td><td>Support</td><td>A structure that holds the slope up from below. Needs good drainage behind it, or water pressure can push it over.</td></tr>
+<tr><td>Catch ditch and berm</td><td>Stop runout</td><td>A trench and an earth bank at the foot of the slope trap falling or sliding material. Needs enough volume to hold the debris.</td></tr>
+<tr><td>Rock bolts and anchors</td><td>Strengthen</td><td>Anchors tie loose rock blocks to sound rock behind the face. For rock only.</td></tr>
+<tr><td>Flexible barrier / net</td><td>Stop runout</td><td>High-capacity steel nets absorb the energy of rocks and debris. Limited by their rated energy.</td></tr>
+<tr><td>Slope regrading (benching)</td><td>Reduce driving force</td><td>Cutting the slope back to a gentler angle, or into benches, lowers the driving force. Costly and disturbs the site.</td></tr>
+<tr><td>Toe buttress / counterweight</td><td>Support</td><td>Heavy fill at the toe of a slide adds resisting weight exactly where it matters most. Ideal for rotational slumps.</td></tr>
+<tr><td>Check dams in the channel</td><td>Stop runout</td><td>A staircase of small dams in a gully traps sediment and slows debris flows. Fills up and needs clearing.</td></tr>
+<tr><td>Early-warning system</td><td>Avoid harm</td><td>Rain gauges, tilt sensors and alarms. It does not stop the slide but gives people time to leave.</td></tr>
+<tr><td>Land-use zoning / relocation</td><td>Avoid harm</td><td>Keep buildings out of the runout zone. Cheap, permanent and often the best option.</td></tr>
+<tr><td>Snow fences / avalanche sheds</td><td>Stop runout</td><td>Fences in the starting zone, deflecting walls or sheds over roads. For snow only.</td></tr>
+<tr><td>Ground improvement (compaction, grouting)</td><td>Strengthen</td><td>Compacting loose ground, stone columns or grout injection make it denser and stronger so it cannot liquefy or spread. Best in sand and silt.</td></tr>
+<tr><td>Toe armour / riprap</td><td>Support</td><td>Heavy rock or a revetment along the foot of a slope stops a river or waves cutting it away. Needs a proper filter layer under it, or the soil washes out through the stones.</td></tr>
+<tr><td>Erosion-control mats and mulch</td><td>Strengthen</td><td>Geotextile mats, mulch and seeding shield bare soil from running water until plants take over. Cheap and quick, but only for the surface.</td></tr>
+<tr><td>Piles and micropiles</td><td>Support</td><td>Rows of piles or micropiles pass through the sliding mass into stable ground and pin it. For deeper slides where nails cannot reach. Expensive.</td></tr>
+<tr><td>Rock scaling and trimming</td><td>Remove the source</td><td>Removing loose rock and unstable blocks from a face takes away the source of rockfall. In the 3D simulator it halves the volume that is released. Needs repeating as new blocks loosen.</td></tr>
+</table>
+
+<h4 id="soilfix">Your soil changes which fixes work</h4>
+<p>If you tell the software the soil on the slope (on the photo page, optional), the effectiveness of some measures is multiplied by a factor, and some problems become likelier or less likely. The direction (does this soil help or hurt this fix?) is standard engineering practice; the sizes are round judgement values, not measurements. Leaving the soil on "not sure" changes nothing.</p>
+<table>
+<tr><th style="width:18%">Soil</th><th>Effect on the fixes</th><th style="width:28%">Effect on the problems</th></tr>
+<tr><td>Clay</td><td>Drainage × 0.75 (very low permeability), soil nails × 0.90, retaining wall × 0.85 (swelling pressure), regrading × 0.90, ground improvement × 0.90; <b>toe buttress × 1.10</b></td><td>Rotational slump × 1.2, lateral spread × 0.6, gully erosion × 0.9</td></tr>
+<tr><td>Silt / loam</td><td>Drainage × 0.85; vegetation × 1.05; <b>erosion-control mats × 1.10</b></td><td>Shallow slide × 1.05, lateral spread × 1.2, gully erosion × 1.2</td></tr>
+<tr><td>Sand / gravel</td><td>Vegetation × 0.80, soil nails × 0.85 (grout leaks), toe buttress × 0.85, erosion-control mats × 0.85; <b>regrading × 1.10</b>, <b>ground improvement × 1.15</b></td><td>Lateral spread × 1.3, earthquake slide × 1.1, debris flow × 1.1, slump × 0.8, gully erosion × 1.1</td></tr>
+<tr><td>Weathered rock</td><td>Vegetation × 0.85, rock bolts × 0.80, ground improvement × 0.90, piles × 0.90; <b>drainage × 1.10</b>, <b>soil nails × 1.10</b></td><td>Rockfall × 1.1, slump × 0.8, lateral spread × 0.4</td></tr>
+</table>
+<p>Each result is capped between 0 and 1. The score, the "best plan" and the search box all use the soil-adjusted values; the text on the review screen says which fixes were adjusted and why.</p>
+
+<h3 id="matrix">Effectiveness table</h3>
+<p>This table is the "textbook" built into the simulator: how well each measure works against each problem, from 0 (useless) to 1 (excellent), set from engineering judgement. The values shown are for a typical mixed soil; the soil you choose adjusts them (see above). The quiz score, the "best plan" and the search box all read from it. Cells are shaded from none (white) to strong (blue).</p>
+<div class="tw"><table class="matrix" id="effTable">
+<tr><th>Measure</th><th>Shallow slide</th><th>Rockfall</th><th>Debris flow</th><th>Earthquake</th><th>Rot. slump</th><th>Snow aval.</th><th>Lateral spread</th><th>Toe erosion</th><th>Gully erosion</th></tr>
+<tr><td>Drainage</td><td class="v">0.80</td><td class="v">0.10</td><td class="v">0.50</td><td class="v">0.40</td><td class="v">0.85</td><td class="v">0.00</td><td class="v">0.50</td><td class="v">0.20</td><td class="v">0.45</td></tr>
+<tr><td>Vegetation</td><td class="v">0.75</td><td class="v">0.20</td><td class="v">0.35</td><td class="v">0.30</td><td class="v">0.30</td><td class="v">0.20</td><td class="v">0.05</td><td class="v">0.30</td><td class="v">0.80</td></tr>
+<tr><td>Soil nails and geogrid</td><td class="v">0.80</td><td class="v">0.30</td><td class="v">0.15</td><td class="v">0.80</td><td class="v">0.55</td><td class="v">0.00</td><td class="v">0.15</td><td class="v">0.10</td><td class="v">0.10</td></tr>
+<tr><td>Retaining wall</td><td class="v">0.60</td><td class="v">0.35</td><td class="v">0.30</td><td class="v">0.60</td><td class="v">0.55</td><td class="v">0.10</td><td class="v">0.35</td><td class="v">0.50</td><td class="v">0.15</td></tr>
+<tr><td>Catch ditch and berm</td><td class="v">0.20</td><td class="v">0.80</td><td class="v">0.45</td><td class="v">0.25</td><td class="v">0.10</td><td class="v">0.25</td><td class="v">0.05</td><td class="v">0.05</td><td class="v">0.30</td></tr>
+<tr><td>Rock bolts and anchors</td><td class="v">0.10</td><td class="v">0.85</td><td class="v">0.00</td><td class="v">0.50</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td></tr>
+<tr><td>Flexible barrier / net</td><td class="v">0.15</td><td class="v">0.75</td><td class="v">0.80</td><td class="v">0.30</td><td class="v">0.05</td><td class="v">0.45</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.10</td></tr>
+<tr><td>Slope regrading</td><td class="v">0.70</td><td class="v">0.35</td><td class="v">0.30</td><td class="v">0.60</td><td class="v">0.75</td><td class="v">0.25</td><td class="v">0.20</td><td class="v">0.35</td><td class="v">0.50</td></tr>
+<tr><td>Toe buttress</td><td class="v">0.40</td><td class="v">0.00</td><td class="v">0.10</td><td class="v">0.55</td><td class="v">0.90</td><td class="v">0.00</td><td class="v">0.40</td><td class="v">0.70</td><td class="v">0.00</td></tr>
+<tr><td>Check dams</td><td class="v">0.10</td><td class="v">0.00</td><td class="v">0.90</td><td class="v">0.10</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.10</td><td class="v">0.75</td></tr>
+<tr><td>Early-warning system</td><td class="v">0.45</td><td class="v">0.30</td><td class="v">0.60</td><td class="v">0.35</td><td class="v">0.40</td><td class="v">0.60</td><td class="v">0.35</td><td class="v">0.30</td><td class="v">0.20</td></tr>
+<tr><td>Land-use zoning</td><td class="v">0.50</td><td class="v">0.45</td><td class="v">0.50</td><td class="v">0.50</td><td class="v">0.45</td><td class="v">0.50</td><td class="v">0.55</td><td class="v">0.50</td><td class="v">0.30</td></tr>
+<tr><td>Snow fences / sheds</td><td class="v">0.00</td><td class="v">0.05</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.95</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td></tr>
+<tr><td>Ground improvement</td><td class="v">0.20</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.55</td><td class="v">0.20</td><td class="v">0.00</td><td class="v">0.90</td><td class="v">0.15</td><td class="v">0.00</td></tr>
+<tr><td>Toe armour / riprap</td><td class="v">0.05</td><td class="v">0.00</td><td class="v">0.10</td><td class="v">0.05</td><td class="v">0.35</td><td class="v">0.00</td><td class="v">0.10</td><td class="v">0.90</td><td class="v">0.20</td></tr>
+<tr><td>Erosion-control mats</td><td class="v">0.55</td><td class="v">0.05</td><td class="v">0.30</td><td class="v">0.05</td><td class="v">0.15</td><td class="v">0.10</td><td class="v">0.00</td><td class="v">0.20</td><td class="v">0.90</td></tr>
+<tr><td>Piles and micropiles</td><td class="v">0.60</td><td class="v">0.20</td><td class="v">0.10</td><td class="v">0.65</td><td class="v">0.70</td><td class="v">0.00</td><td class="v">0.50</td><td class="v">0.40</td><td class="v">0.05</td></tr>
+<tr><td>Rock scaling and trimming</td><td class="v">0.00</td><td class="v">0.70</td><td class="v">0.20</td><td class="v">0.10</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td><td class="v">0.00</td></tr>
+</table></div>
+<p><b>Combining measures.</b> Real measures overlap, so protection does not simply add. The simulator combines them as the chance that every measure fails: <code>coverage = 1 − Π(1 − 0.9 × effectiveness)</code>. Two measures rated 0.8 give <code>1 − 0.28 × 0.28 = 0.92</code>, not 1.6. Section 5.13 gives the full scoring.</p>
+<p><b>Two ways of using the table.</b> On the website, the ranking of measures comes from the external LaRiMiT tool (section 4.2), which also weighs cost, construction time and environmental impact. In the 3D simulator, this table scores your answers; and the physical effect of a measure is then tested by the physics (section 5.11).</p>
+<a class="top" href="#overview">Back to top</a>
+
+<!-- ========================================================================================== -->
+<h2 id="software">4. How the software works</h2>
+<p>SlopeWise has two parts that work together: the <b>website game</b> (upload a photo, describe the site, choose a measure) and the <b>3D landslide simulator</b> (a physics model you can orbit and run). Both are described below.</p>
+
+<h3 id="game">4.1 The game on the website</h3>
+<div class="flow">
+  <div><b>1 Upload</b>photo of a landslide</div>
+  <div><b>2 Your input</b>rate, water</div>
+  <div><b>3 Case</b>check, set priorities</div>
+  <div><b>4 Choose</b>best of 4 measures</div>
+  <div><b>5 Simulate</b>3D simulator</div>
+</div>
+<ol>
+<li><b>Upload a photo</b> (<code>index.html</code>). Use the original file: apps such as WhatsApp remove the GPS location and date that the rainfall lookup needs. An AI model (Google Gemini) reads the photo and picks the type of movement, material, depth, rate, surface water and type of analysis from fixed option lists, each with a confidence.</li>
+<li><b>Your input</b> (<code>manual.html</code>). You enter what a photo cannot show: the rate of movement and the groundwater and surface-water conditions.</li>
+<li><b>Case parameters</b> (<code>form.html</code>). You check the values, set four priority sliders (effectiveness, environment, construction time, cost) and press Submit. This asks the LaRiMiT tool for a ranked list of measures and can take up to a minute.</li>
+<li><b>Choose a measure</b> (<code>game.html</code>). Four measures from the ranking are shown. Pick the one you think scores highest. The page then shows the real scores and keeps a running score across rounds.</li>
+<li><b>Simulation</b> (<code>simulation.html</code>, then <code>landslide3d.html</code>). Open the 3D simulator to see how the measure you chose behaves.</li>
+</ol>
+
+<h3 id="backend">4.2 Behind the scenes</h3>
+<p>The server is a Python FastAPI application (<code>backend/main.py</code>). It serves the pages and three data endpoints:</p>
+<table>
+<tr><th style="width:22%">Endpoint</th><th>What it does</th></tr>
+<tr><td><code>POST /api/analyze</code></td><td>Receives the photo. Reads the EXIF data (GPS position and date). In parallel, (a) sends a reduced copy of the photo to Gemini to classify the landslide, and (b) asks the free Open-Meteo archive for the rain that fell in the 30 days before the photo. Rainfall becomes a groundwater class: more than 300 mm = High, more than 100 mm = Low, otherwise not relevant / not sure. The AI's reading is cached by the photo's fingerprint, and a Gemini usage limit is handled gracefully (a model over its limit is skipped and the next is tried).</td></tr>
+<tr><td><code>GET /api/config</code></td><td>The list of fields and options the forms show.</td></tr>
+<tr><td><code>POST /api/submit</code></td><td>Fills in the LaRiMiT assessment form with your case and priorities using an automated browser (Playwright), presses Submit and reads the ranked table of measures (ID, name, score). Only one run at a time, results cached for an hour, with time limits.</td></tr>
+</table>
+<p>Between pages the browser keeps your case in <code>sessionStorage</code> (the analysis, your inputs, the ranked result and the question you answered), so nothing is stored on the server. Time limits, parallel-run limits and caches are described in section 6.3.</p>
+
+<h3 id="sim3d">4.3 The 3D simulator</h3>
+<p>The simulator is a C++ program (OpenGL) compiled to WebAssembly so it runs in the browser, and also builds as a Windows application. It is shown on <code>landslide3d.html</code> inside a frame. The data flows like this:</p>
+<div class="flow">
+  <div><b>Photos</b>or demo mountain</div>
+  <div><b>3D terrain</b>257 × 257 grid, ground cover</div>
+  <div><b>Site analysis</b>which problems exist?</div>
+  <div><b>Your answers</b>scored out of 10</div>
+  <div><b>Physics run</b>trigger, flow, deposit</div>
+</div>
+<ol>
+<li><b>Build the terrain.</b> From 1 to 4 photos (section 5.14), or a built-in procedural mountain. The result is a height grid of 257 × 257 cells, a colour for every point, and a ground-cover class (rock, soil, vegetation, snow or water) for every cell.</li>
+<li><b>Analyse the site.</b> Measure slopes and ground cover, trace drainage channels, and compute a risk from 0 to 1 for each of the nine problems (section 5.2). This is the "answer key".</li>
+<li><b>Diagnose and plan.</b> You tick the problems you think exist and choose up to five of the 18 measures. The program scores both against the answer key.</li>
+<li><b>Check what the software found.</b> On the score screen, "What the software found" (key <kbd>V</kbd>) opens a review of the answer key in three tabs: <i>Ground</i> (the soil type used, slope statistics, the share of rock, soil, vegetation, snow and water), <i>Problems</i> (the risk of each of the nine problems, whether it counts as present, borderline or low, the sentence of evidence, and the cells that counted as evidence painted red on the 3D model) and <i>Fixes</i> (the software's own best five-fix plan for this mountain and soil, and which problems each fix helps against). The 3D view can show the ground-cover map or the slope map, so you can compare what the software classified with the photo. <b>If a map does not match what you see in the photo, the answer key (and therefore your score) is off too.</b></li>
+<li><b>Simulate.</b> Pick a scenario (rain, earthquake, debris flow, rock avalanche, slump), with or without the measure, and press <kbd>Space</kbd>. The physics model triggers the slide where this mountain is most likely to fail, and a flow solver moves the material downhill until it stops.</li>
+</ol>
+<table>
+<tr><th style="width:20%">Key / action</th><th>Effect</th></tr>
+<tr><td>Mouse</td><td>Left-drag rotates, right-drag pans, scroll zooms</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Trigger or pause the landslide</td></tr>
+<tr><td><kbd>M</kbd></td><td>Mitigation on or off (compare with and without your fix)</td></tr>
+<tr><td><kbd>1</kbd> to <kbd>5</kbd></td><td>Rain, earthquake, debris flow, rock avalanche, slump</td></tr>
+<tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Slower or faster simulation</td></tr>
+<tr><td><kbd>C</kbd></td><td>Slope heat map (green gentle, red steep), with a colour scale in the top right of the 3D view</td></tr>
+<tr><td><kbd>P</kbd></td><td>Failure-probability map (red = likely to fail in a heavy storm), with a colour scale and the range of soil volume that could slide</td></tr>
+<tr><td><kbd>W</kbd></td><td>While watching: opens "Why are the fixes here?" (the button in the top right). Numbered markers on the 3D model match the numbered tabs in the dialog; click a marker to open its explanation</td></tr>
+<tr><td><kbd>B</kbd></td><td>While watching: switch between simulating your own plan and the software's best plan</td></tr>
+<tr><td><kbd>V</kbd></td><td>On the score screen: what the software found (ground, problems, fixes), with maps on the 3D model</td></tr>
+<tr><td><kbd>S</kbd></td><td>On the first screen: choose the soil on the slope (optional)</td></tr>
+<tr><td><kbd>R</kbd>, <kbd>Q</kbd>, <kbd>N</kbd>, <kbd>/</kbd></td><td>Restart, back to results, new photos, knowledge search</td></tr>
+</table>
+
+<h3 id="bridge">4.4 How the website and the simulator talk</h3>
+<p>When you open the simulator after answering a game question, <code>landslide3d.html</code> reads your saved case and passes it in the address of the simulator frame, for example <code>/sim3d/index.html?scenario=rainfall&amp;parts=drain&amp;label=Surface+drainage&amp;rain=320&amp;water=High</code>:</p>
+<ul>
+<li><b>Scenario</b> from the landslide type: fall or topple (or a rock slide) becomes a rock avalanche; flow becomes a debris flow; spread becomes an earthquake slide; a medium to very deep slide becomes a rotational slump; any other slide becomes a rainfall slide.</li>
+<li><b>Mitigation parts</b> from the name of the measure you chose (keyword rules in <code>landslide3d.html</code>): drainage, root/nail strengthening, a catch barrier, a toe buttress, removal of the loose source (rock scaling). Warning systems and zoning change nothing physical, so the slide runs unchanged, and the page says so.</li>
+<li><b>Rain and groundwater</b> from the photo's GPS and date and the groundwater class you confirmed.</li>
+<li>A drop-down lets you re-run the same slide with each of the four answer options, or with no measure at all.</li>
+<li>Optional: the real width of the photo's view and the mountain's relief, which set the real size of a 3D model built from photos, and the soil type on the slope (clay, silt, sand or weathered rock). The soil type is also asked, optionally, on the photo page; it is remembered for the rest of the visit and used here as the starting value.</li>
+</ul>
+<a class="top" href="#overview">Back to top</a>
+
+<!-- ========================================================================================== -->
+<h2 id="physics">5. The physics in detail</h2>
+<p>This section explains every calculation, with the actual values used. Symbols: <i>β</i> slope angle, <i>z</i> soil depth, <i>γ</i> soil unit weight, <i>c</i> cohesion, <i>φ</i> friction angle, <i>m</i> saturated fraction of the soil depth, <i>g</i> = 9.81 m/s².</p>
+
+<h3 id="p-terrain">5.1 Terrain, slope and ground</h3>
+<p>The mountain is a grid of heights <i>B(x, z)</i> with 2 m cells (1 m for close-up photos; the scale is set from the photo or from the sizes you give). The slope at each cell comes from the neighbouring heights:</p>
+<div class="formula">∂B/∂x ≈ [B(x+1) − B(x−1)] ÷ 2Δ,   ∂B/∂z ≈ [B(z+1) − B(z−1)] ÷ 2Δ,   tan β = √( (∂B/∂x)² + (∂B/∂z)² )
+<span class="where">Δ = cell size in metres.  cos β = 1 ÷ √(1 + tan² β) is stored for each cell.</span></div>
+<p>Each cell also has a <b>ground cover</b>, which sets how strong the ground is. The soil layer is thinner on steeper ground (steep slopes shed their soil):</p>
+<div class="formula">z = z₀ × clamp(1.15 − β/90°, 0.55, 1.10)
+<span class="where">z₀ = 2.0 m for rain, 3.0 m for earthquakes, 1.5 m for the erodible layer in debris flows and rock avalanches.</span></div>
+<table class="num">
+<tr><th>Cover</th><th>Soil depth</th><th>Cohesion c</th><th>Friction tan φ</th></tr>
+<tr><td>Rock, water</td><td>0 (no soil to slide)</td><td>–</td><td>–</td></tr>
+<tr><td>Bare soil</td><td>z</td><td>0.85 × base (3.4 kPa rain)</td><td>0.97 × base</td></tr>
+<tr><td>Vegetation</td><td>1.25 × z</td><td>base + 3 kPa (roots), 7 kPa rain</td><td>1.03 × base</td></tr>
+<tr><td>Snow</td><td>0.6 × z</td><td>base</td><td>0.85 × base</td></tr>
+</table>
+<p>Base values: <i>γ</i> = 19 kN/m³; <i>c</i> = 4 kPa (rain) or 6 kPa (earthquake); <i>φ</i> = 33° (rain) or 34° (earthquake). Cells whose soil would fail even when dry (FS &lt; 1.1 for rain, &lt; 1.15 for earthquakes) are treated as bare rock, because soil could never have built up there.</p>
+<h4>The soil type you choose</h4>
+<p>On the 3D simulator page you can say what soil is on the slope. It scales the soil's strength and how it takes up water. "Not sure" uses the typical mixed soil that all the values above describe, so leaving it alone changes nothing.</p>
+<table class="num">
+<tr><th>Soil type</th><th>Unit weight γ</th><th>Cohesion × </th><th>tan φ × </th><th>Time to saturate ×</th><th>Highest saturation</th></tr>
+<tr><td>Typical mixed (default)</td><td>19.0</td><td>1.00</td><td>1.00</td><td>1.0</td><td>1.00</td></tr>
+<tr><td>Clay</td><td>18.5</td><td>1.80</td><td>0.82</td><td>1.8 (slow)</td><td>1.00</td></tr>
+<tr><td>Silt / loam</td><td>19.0</td><td>0.90</td><td>0.94</td><td>1.0</td><td>1.00</td></tr>
+<tr><td>Sand / gravel</td><td>19.5</td><td>0.25</td><td>1.15</td><td>0.7 (fast)</td><td>0.60 (drains)</td></tr>
+<tr><td>Weathered rock</td><td>20.0</td><td>1.50</td><td>1.05</td><td>1.3</td><td>0.85</td></tr>
+</table>
+<p>The soil type is applied <b>after</b> the step that decides where soil can exist at all (the dry-failure test above): that depends on how the landscape formed, not on the soil you name. Without this, a stronger soil survived on steeper ground and ended up producing <i>bigger</i> slides. The slump is the exception: its friction angle is calibrated so the dry slope has FS = 1.3 whatever the soil, so only its cohesion and water behaviour respond to the soil type.</p>
+
+<h3 id="p-find">5.2 Finding the problems (site analysis)</h3>
+<p>"Mountain cells" are those clearly above the valley floor (more than 12 % of the relief). For each problem the program measures a share of those cells, divides by a threshold, and caps it at 1:</p>
+<table>
+<tr><th>Problem</th><th>Risk (0 to 1) is based on</th></tr>
+<tr><td>Shallow soil slide</td><td>(bare soil + 0.55 × vegetation) on slopes 28° to 46° ÷ 0.40</td></tr>
+<tr><td>Rockfall</td><td>(rock steeper than 40° + 0.5 × cells steeper than 55°) ÷ 0.20</td></tr>
+<tr><td>Debris flow</td><td>(channel cells ÷ 0.22) × (steep loose ground ÷ 0.20 + 0.25) × (loose-soil share ÷ 0.30), each capped at 1</td></tr>
+<tr><td>Earthquake slide</td><td>(share of cells steeper than 30° ÷ 0.80) × 0.9</td></tr>
+<tr><td>Rotational slump</td><td>(soil on 12° to 30° slopes ÷ 0.50) × (loose-soil share ÷ 0.60)</td></tr>
+<tr><td>Snow avalanche</td><td>(snow on 25° to 55° slopes) ÷ 0.08</td></tr>
+<tr><td>Lateral spread</td><td>(soil or vegetation on 1° to 10° slopes in the lowest 35 % of the height range, as a share of the whole grid ÷ 0.12) × (1 if water is visible, else 0.3)</td></tr>
+<tr><td>Toe erosion</td><td>(steep ground, 25° or more, within 5 grid cells of water) ÷ 0.02</td></tr>
+<tr><td>Gully erosion</td><td>(bare soil on 12° to 35° slopes ÷ 0.25) × (channel cells ÷ 0.08 + 0.2), each capped at 1</td></tr>
+</table>
+<p>The risk of every problem is then multiplied by the factor for the soil you chose (section 3, "Your soil changes which fixes work") and capped at 1.</p>
+<p><b>Channels</b> are found by D8 flow accumulation: cells are visited from highest to lowest, and each passes its catchment (the count of cells draining through it) to its steepest lower neighbour. A cell with at least 40 cells draining through it, on a 14° to 45° slope, counts as a channel cell.</p>
+<p>A problem is <b>present</b> if its risk is at least 0.40 (the highest risk is always present), <b>borderline</b> from 0.20 to 0.40 (no credit and no penalty), and absent below that. The highest risk decides which scenario runs when you watch the simulation.</p>
+<p><b>Where the slide starts.</b> For each scenario the program scores every cell for how likely it is to start moving, smooths the scores into regions, and starts the slide at the best one:</p>
+<ul>
+<li><i>Rainfall:</i> soil or vegetation on 26° to 46° slopes (steeper is worse).</li>
+<li><i>Earthquake:</i> soil on slopes over 30°, weighted towards high ground.</li>
+<li><i>Debris flow:</i> the steep gully head: the cell with the most catchment (at least 10 cells) on a 20° to 42° slope above 30 % of the relief.</li>
+<li><i>Rock avalanche:</i> a crag: steep (over 38°) rock high on the mountain.</li>
+<li><i>Slump:</i> soil on 12° to 28° slopes, about half way up.</li>
+</ul>
+<p>From that point a steepest-descent path is traced downhill (on a smoothed copy of the ground, so it cannot fall into a small pit). The release, the protected point and all mitigation works are placed along this path.</p>
+
+<h3 id="p-infinite">5.3 Shallow slide: the infinite-slope model</h3>
+<p>For a thin soil layer on a long slope, the failure surface is a plane parallel to the ground, and the stability of one column of soil can be written exactly. With pore-water pressure and a horizontal earthquake coefficient <i>k<sub>h</sub></i> (a fraction of gravity):</p>
+<figure>
+<svg viewBox="0 0 560 200" width="100%" style="max-width:560px" role="img" aria-label="Forces on a column of soil on a slope: weight, driving force down the slope, resisting force up the slope">
+  <polygon points="10,185 540,185 540,62" fill="#e8e4dc" stroke="#8a8272"/>
+  <g transform="translate(270,123.6) rotate(-12.0)">
+    <rect x="-62" y="-40" width="124" height="40" fill="#b9a98a" stroke="#6f6249"/>
+    <text x="-48" y="-16" font-size="12" fill="#2a303a">soil, depth z</text>
+  </g>
+  <!-- weight: straight down -->
+  <line x1="270" y1="100" x2="270" y2="160" stroke="#c0392b" stroke-width="2"/><polygon points="270,166 264,154 276,154" fill="#c0392b"/>
+  <text x="278" y="158" font-size="12" fill="#c0392b">weight  W = γ z</text>
+  <!-- driving: down the slope (to the left and slightly down) -->
+  <line x1="270" y1="100" x2="212" y2="112" stroke="#337ab7" stroke-width="2.5"/><polygon points="206,113 217,106 219,118" fill="#337ab7"/>
+  <text x="16" y="96" font-size="12" fill="#337ab7">driving force down the slope</text>
+  <text x="16" y="111" font-size="12" fill="#337ab7">γ z sin β cos β</text>
+  <!-- resisting: up the slope -->
+  <line x1="270" y1="100" x2="328" y2="88" stroke="#2e8b57" stroke-width="2.5" stroke-dasharray="5 3"/><polygon points="334,87 323,94 321,82" fill="#2e8b57"/>
+  <text x="336" y="82" font-size="12" fill="#2e8b57">resisting: friction + cohesion</text>
+  <text x="60" y="178" font-size="13" fill="#2a303a">β</text>
+</svg>
+<figcaption>Forces on one column of soil of depth z on a slope of angle β. The slope fails when the driving force exceeds the resisting force (FS &lt; 1).</figcaption>
+</figure>
+<div class="formula">FS = [ c + ( γ z cos²β − u − k<sub>h</sub> γ z sinβ cosβ ) tan φ ] ÷ [ γ z sinβ cosβ + k<sub>h</sub> γ z cos²β ]
+<span class="where">u = γ<sub>w</sub> · m · z · cos²β is the pore-water pressure on the failure plane (γ<sub>w</sub> = 9.81 kN/m³).  Numerator = resisting, denominator = driving.</span></div>
+<p>What each term does: cohesion <i>c</i> always helps; the weight component <i>γ z cos²β</i> presses the soil down and gives friction; the water pressure <i>u</i> subtracts from that friction; the earthquake term reduces friction and adds to the driving force. A cell fails when FS &lt; 1, and its whole soil layer then becomes a moving mass. The check uses the <b>natural</b> slope, fixed when the scene is loaded, not the slope of the scars that the slide itself creates: a scar's steep edge is not the failure plane, and using it would make one failure trigger its neighbours in an unrealistic chain.</p>
+<p>The check runs every 0.1 s for cells steeper than about 14° (cos β &lt; 0.97) that still have soil.</p>
+
+<h3 id="p-water">5.4 Rain and groundwater</h3>
+<p>Water enters the equations through <i>m</i>, the fraction of the soil depth that is saturated (0 dry, 1 fully saturated). During a storm it rises linearly from the starting groundwater level:</p>
+<div class="formula">m(t) = min( m<sub>max</sub>, m₀ + t ÷ T<sub>rain</sub> )     T<sub>rain</sub> = 45 s ÷ s<sub>wet</sub> (rain slide), 40 s ÷ s<sub>wet</sub> (slump)
+<span class="where">The rain slide is checked for new failures during the first 60 s; the slump is re-checked continuously while its water level rises (it is fully saturated after 40 s ÷ s<sub>wet</sub>).</span></div>
+<table>
+<tr><th>Input</th><th>Effect</th></tr>
+<tr><td>Groundwater (from your case)</td><td><i>m₀</i> = 0 (absent), 0.1 (low), 0.35 (high), 0.6 (artesian), 0 if unknown. Higher groundwater means failure begins earlier.</td></tr>
+<tr><td>Rain in the last 30 days (from the photo's GPS and date)</td><td><i>s<sub>wet</sub></i> = clamp(0.5 + mm ÷ 250, 0.5, 2.0): a dry month (under 20 mm) saturates the soil slowly and fewer cells fail; a wet month (over 375 mm) saturates it twice as fast.</td></tr>
+<tr><td>Soil type (your choice)</td><td>Multiplies <i>T<sub>rain</sub></i> (clay 1.8 = slow, sand 0.7 = fast) and sets the highest saturation <i>m<sub>max</sub></i> the soil can reach (sand 0.6: it drains, weathered rock 0.85), see section 5.1.</td></tr>
+<tr><td>Drainage (a mitigation)</td><td>Caps <i>m<sub>max</sub></i> at 0.35 in the treated zone (0.2 for the slump), so drained soil cannot saturate.</td></tr>
+</table>
+<p><b>Limit:</b> <i>m</i> never exceeds 1, so a wetter month mainly makes the slide happen sooner, not larger.</p>
+
+<h3 id="p-quake">5.5 Earthquakes: the Newmark sliding block</h3>
+<p>In an earthquake the ground does not fail the instant the shaking is strong; it slips a little each time the shaking acceleration exceeds the slope's <b>yield acceleration</b> <i>k<sub>y</sub></i>, the value of <i>k<sub>h</sub></i> at which FS = 1:</p>
+<div class="formula">k<sub>y</sub> = [ c + (γ z cos²β − u) tan φ − γ z sinβ cosβ ] ÷ [ γ z ( cos²β + sinβ cosβ tan φ ) ]</div>
+<p>Real strong motion is irregular, not one clean sine wave. The shaking is the sum of three components of different frequency and phase, with a fade-in and fade-out over a duration of 14 s (2 s ramps). The frequencies are about 1.5 to 2.3 Hz, 2.5 to 3.5 Hz and 3.8 to 5.0 Hz, and the phases come from a fixed seed, so every run is repeatable:</p>
+<div class="formula">k(t) = k<sub>max</sub> · env(t) · [ 0.70 sin(2π f₁ t + φ₁) + 0.50 sin(2π f₂ t + φ₂) + 0.35 sin(2π f₃ t + φ₃) ]
+<span class="where">k<sub>max</sub> = 0.28 g sets the average strength (the root-mean-square matches the earlier single sine); single pulses reach about 1.5 × k<sub>max</sub> = 0.43 g.</span></div>
+<p>For each cell whose <i>k<sub>y</sub></i> is below the strongest pulses (1.5 × <i>k<sub>max</sub></i>), the sliding block integrates:</p>
+<div class="formula">a<sub>rel</sub> = ( k(t) · f<sub>down</sub> − k<sub>y</sub> ) · g,    v ← max(0, v + a<sub>rel</sub> Δt),    d ← d + v Δt
+<span class="where">f<sub>down</sub> = how much of the shaking points downslope (the shaking direction is fixed).  The block only moves downslope, so v is never negative.</span></div>
+<p>When the accumulated slip <i>d</i> exceeds 0.15 m, the cell fails and its soil becomes a flow with low friction (the shaking fluidises it: μ = tan 17°). Soil nails and geogrid add cohesion and raise <i>k<sub>y</sub></i>, so fewer cells are shaken loose.</p>
+
+<h3 id="p-slump">5.6 Rotational slump: Bishop's method of slices</h3>
+<p>A deep slide moves along a curved surface. The sliding mass is cut into vertical slices of width <i>Δ</i> above a circular arc of radius <i>R</i> = 28 m, and the forces on all slices are summed. Slice <i>i</i> has weight <i>W<sub>i</sub></i> = γ × (ground height above the arc) × Δ and the arc at its base is inclined at angle <i>α<sub>i</sub></i> (positive on the upslope, driving side; negative at the toe):</p>
+<div class="formula">FS = Σ [ ( c′ Δ + W<sub>i</sub> (1 − r<sub>u</sub>) tan φ ) ÷ m<sub>α,i</sub> ] ÷ Σ W<sub>i</sub> sin α<sub>i</sub>      m<sub>α,i</sub> = cos α<sub>i</sub> + sin α<sub>i</sub> tan φ ÷ FS
+<span class="where">r<sub>u</sub> = 0.52 m is the pore-pressure ratio.  FS appears on both sides, so it is found by iteration (10 passes).</span></div>
+<p>Cohesion <i>c′</i> is 5 kPa, and <i>φ</i> is tuned so that the dry slope has FS = 1.3 (a typical design margin). Rain raises <i>m</i> as in section 5.4, FS falls, and when FS &lt; 1 the whole mass above the circle (a half-ellipse in plan) becomes the moving flow. Drainage caps the water at <i>m<sub>max</sub></i> = 0.2; a <b>toe buttress</b> adds weight at the toe, where slices have negative driving force, and raises FS.</p>
+
+<h3 id="p-release">5.7 Debris flow and rock avalanche: the release</h3>
+<p>These two have no triggering model: the slide is released at once at the source found in section 5.2, as a paraboloid of material:</p>
+<div class="formula">depth(r) = D · ( 1 − (r ÷ R)² ) for r &lt; R
+<span class="where">Debris flow: R = 28 m, D = 5 m.  Rock avalanche: R = 30 m, D = 9 m.</span></div>
+
+<h3 id="p-runout">5.8 Runout: where does the material go?</h3>
+<p>Once material is moving, the flow is computed with a <b>depth-averaged granular flow model</b> in the Savage–Hutter family, on the same grid. For flow thickness <i>h</i>, velocity <i>u</i>, bed height <i>B</i>:</p>
+<div class="formula">∂h/∂t + ∇·(h u) = 0
+∂u/∂t + (u·∇)u = −g ∇(B + h) − [ μ g cos θ + g |u|² ÷ (ξ h) ] · u ÷ |u|
+<span class="where">First line: mass is conserved.  Second: gravity and the pressure gradient accelerate the flow; Coulomb friction μ g cosθ and Voellmy turbulent friction g|u|²/(ξh) slow it.</span></div>
+<p><b>Friction can stop the flow but never reverse it</b> (static friction): if the friction deceleration exceeds the speed, the speed becomes exactly zero. This is what makes a deposit come to rest at a realistic angle.</p>
+<table class="num">
+<tr><th>Scenario</th><th>Coulomb μ</th><th>Voellmy ξ (m/s²)</th><th>Meaning</th></tr>
+<tr><td>Rainfall slide</td><td>tan 30° × (1 − 0.6 m) ≈ 0.23</td><td>400</td><td>Pore pressure lowers effective friction</td></tr>
+<tr><td>Earthquake slide</td><td>tan 17° ≈ 0.31</td><td>600</td><td>Shaking fluidises the soil</td></tr>
+<tr><td>Debris flow</td><td>0.12</td><td>200</td><td>Very mobile, some turbulence</td></tr>
+<tr><td>Rock avalanche</td><td>0.30</td><td>800</td><td>Granular, high speed</td></tr>
+<tr><td>Rotational slump</td><td>0.30</td><td>10⁶ (none)</td><td>Slow, Coulomb only</td></tr>
+</table>
+<p><b>Numerics.</b> Explicit finite differences on a staggered grid (<i>h</i> at cell centres, velocities on cell faces); upwind advection; a limiter so no cell gives away more material than it holds, which keeps mass exactly conserved; cells thinner than 0.05 m are treated as dry. The time step obeys the CFL condition, <code>Δt = 0.4 Δ ÷ (√(g h<sub>max</sub>) + |u|<sub>max</sub> + 0.5)</code> clamped to 0.002 to 0.04 s. The run ends after 3 s of near-stillness or at 150 s. Trees (in the demo mountain) are removed where the flow is deeper than 0.7 m or the ground has dropped by more than 1.2 m.</p>
+
+<h3 id="p-entrain">5.9 Entrainment</h3>
+<p>Fast flows scour the loose soil they cross and carry it along, so they grow (real debris flows often gain several times their initial volume). Where the flow is deeper than 0.3 m and faster than 2 m/s, soil is moved into the flow at a rate:</p>
+<div class="formula">E = 0.01 · ( |u| − 2 m/s ) · Δt     (metres of soil per time step, limited by the soil depth left)</div>
+<p>The soil layer is finite, so entrainment stops when it is used up.</p>
+
+<h3 id="p-mit">5.10 Mitigation in the model</h3>
+<p>Instead of one on/off switch, mitigation is built from five <b>parts</b>, and a measure provides some of them. The physics then shows what each part really does:</p>
+<table>
+<tr><th style="width:14%">Part</th><th>What it changes</th><th>Provided by</th></tr>
+<tr><td>Drainage</td><td>Caps the saturated fraction <i>m<sub>max</sub></i> at 0.35 (slump: 0.2) in a treated zone around the slide path</td><td>Drainage</td></tr>
+<tr><td>Cohesion</td><td>Adds strength to the treated ground: +5 kPa (rain slide), +15 kPa (earthquake slide)</td><td>Vegetation, soil nails, geogrid, rock bolts</td></tr>
+<tr><td>Barrier</td><td>Carves a ditch and raises a berm across the flow path, which stops or slows the runout (table below)</td><td>Catch ditch, flexible barrier, check dams, walls</td></tr>
+<tr><td>Buttress</td><td>Adds an earth berm 22 m wide and 8 m high (30 m half-length) at the toe of the slump's slip circle</td><td>Toe buttress, regrading, walls, toe armour</td></tr>
+<tr><td>Source</td><td>Halves the soil or rock released at the start of a debris flow or rock avalanche (release depth 5 m to 2.5 m, and 9 m to 4.5 m)</td><td>Rock scaling and trimming</td></tr>
+</table>
+<p>Five of the 18 measures (ground improvement, erosion-control mats, piles, early warning and zoning) have no part in the simulation: they are scored from the effectiveness table only, as are lateral spread, toe erosion and gully erosion, which are not run as simulations.</p>
+<h4>What is built, where, and why (the "Why are the fixes here?" dialog)</h4>
+<p><b>What is built is what you chose.</b> When you press Watch simulation, each of your (up to five) fixes is turned into the parts it provides: drainage gives <i>drainage</i>; vegetation, soil nails and rock bolts give <i>cohesion</i>; catch ditch, flexible barrier, check dams and snow structures give <i>barrier</i>; a retaining wall gives <i>barrier and buttress</i>; toe buttress, regrading and toe armour give <i>buttress</i>; rock scaling gives <i>source</i>. Fixes with no physical part (early warning, zoning, ground improvement, erosion mats, piles) are listed on screen as having no effect in the model. Only parts that act on the slide being simulated are built, and the HUD says which of your fixes were left out and why. (An earlier version built one fixed bundle whatever you chose, which is why a retaining wall could appear that you never picked.) Key <kbd>B</kbd> shows the software's own best plan instead.</p>
+<p><b>Where it goes.</b> The software first finds where this mountain is most likely to start moving, then follows the steepest-descent path from there. Along that path:</p>
+<ul>
+<li><i>Drainage and root or nail zones</i> cover the flank on both sides of the path from the start down to the protected point, because that is the loose, steep ground that saturates and fails.</li>
+<li><i>Catch ditch and berm.</i> Starting from the usual spot, the software looks 12 steps up and 6 steps down the path and picks the <b>gentlest stretch</b> (the flow has slowed and starts to settle there). It measures how wide the valley is: a hollow that rises 6 m on both sides within 60 m is closed wall to wall; an open slope gets a longer barrier (up to 220 m) so the flow does not go round its ends.</li>
+<li><i>Size.</i> The structure is made bigger (berm up to 9 m, ditch up to 5 m deep) until the ditch plus the wedge of material that piles up behind the berm can hold 1.2 times the volume the slide is expected to release. The expected volume is the release area times depth for a debris flow or rock avalanche (with the extra the flow scours on the way), the 50th-percentile soil volume times 1.5 for a rain slide, and 35 % of the soil on shakeable cells for an earthquake. When there are two barriers each is sized for 60 % of it. If the structure cannot reach that capacity, its explanation says so.</li>
+<li><i>Toe buttress</i> goes where the slip circle comes out at the foot of the slope. <i>Source removal</i> goes on the release area itself.</li>
+</ul>
+<p>The button in the top right opens a dialog with one tab per numbered marker: where it is, what it is built from (your fixes), and the reasons for the spot with the real numbers (slope above and at the spot, valley width, size, capacity against the expected volume). In test runs on the demo mountain the two-barrier setup stopped 98 % of a rock avalanche and all of a debris flow from passing the lower barrier. A rain slide can start anywhere on the flank, including below a barrier, so a barrier only holds back what starts above it.</p>
+<p>Barriers are placed across the slide path, counted back from the <b>protected point</b>: the place 90 grid steps down the path from the source, or the end of the path if it is shorter. Their starting size, before they are enlarged to the expected volume, is, in metres:</p>
+<table class="num">
+<tr><th>Scenario</th><th>Barrier geometry (half-length, ditch width × depth, berm width × height, in metres)</th></tr>
+<tr><td>Rainfall slide</td><td>one: 70, 6 × 3, 6 × 4</td></tr>
+<tr><td>Earthquake slide</td><td>one: 70, 6 × 3, 6 × 5</td></tr>
+<tr><td>Debris flow</td><td>two, 14 and 40 steps before the protected point: 60, 8 × 3, 6 × 5</td></tr>
+<tr><td>Rock avalanche</td><td>two: 70, 10 × 4, 8 × 8 and 70, 8 × 3, 6 × 6</td></tr>
+</table>
+<p>Not every part matters for every slide, and the model shows this honestly. A barrier does not stop a rain slide from <i>starting</i> (it only holds back runout); drainage does nothing for a dry earthquake slide; only drainage or a buttress helps a slump. A measure that only changes exposure (an early-warning system, land-use zoning) does not change the physical slide at all, and the simulator says so instead of faking an effect. Engineered ditches and berms are treated as compacted ground that cannot fail as loose soil.</p>
+<p><b>From a LaRiMiT measure name to parts.</b> The website maps the measure you chose to parts with ordered keyword rules (first match wins): warning, monitoring, evacuation, zoning, relocation or land-use give no part; catch, barrier, fence, net, check dam, bund, shed give <i>barrier</i>; retaining, crib, gabion, wall give <i>barrier + buttress</i>; drain, trench, culvert, pump give <i>drainage</i>; scaling, trimming or removal of loose or unstable material give <i>source</i>; nail, anchor, bolt, geogrid, reinforce, pile, vegetation, live stake, grass, tree, bio, root give <i>cohesion</i>; buttress, berm, counterweight, toe, riprap, armour, revetment, fill, regrade, bench, excavate give <i>buttress</i>. An unrecognised name is reported as such and simulated with no effect. The rules live in <code>landslide3d.html</code> and can be tuned without rebuilding the simulator.</p>
+
+<h3 id="p-prob">5.11 The failure-probability map</h3>
+<p>Real soil depth, strength and wetness are never known exactly, so the <kbd>P</kbd> map does not give a single yes or no. For each cell it runs the infinite-slope model 48 times with random inputs (Monte Carlo) in a heavy storm, and shows the share of trials that fail:</p>
+<div class="formula">z = z₀ · exp(0.35 · N(0,1)),   c × U(0.6, 1.4),   tan φ × U(0.92, 1.08),   m = U( max(m₀, 0.5), 1 )
+<span class="where">Probability = (trials with FS &lt; 1) ÷ 48.  Rock, water, gentle ground (under 14°) and ground too steep to hold soil are shown as safe: they have no soil that can slide.  Soil type and groundwater shift the inputs, as in sections 5.1 and 5.4.</span></div>
+<h4>How much could slide: a range, not a number</h4>
+<p>Some uncertainties are shared by the whole slope (how strong the soil really is, how deep it is on average, how wet the storm makes it). So the program also runs 64 trials in which these are drawn <i>once per trial</i> for the whole slope, with a smaller random depth per cell on top, and adds up the soil in every cell that fails in each trial. The panel shows the 10th, 50th and 90th percentile of the total, for example <i>"Soil that could slide in a heavy storm: 16,000 to 90,000 m³ (most likely about 30,000)"</i>. Read it as: the slide is unlikely to be much smaller or larger than this range. A single simulation run is one point inside it.</p>
+
+<h3 id="p-score">5.12 How your answers are scored</h3>
+<ul>
+<li><b>Problems found (5 points).</b> Your recall, weighted by risk, minus 0.25 per false alarm: <code>5 × clamp( Σ risk of problems you found ÷ Σ risk of present problems − 0.25 × false alarms, 0, 1 )</code>.</li>
+<li><b>Measures (5 points).</b> For each present problem, your plan covers <code>1 − Π(1 − 0.9 × effectiveness)</code> of it. Coverage across problems is weighted by risk. The program also finds the best possible plan of the same size by picking measures greedily, and you score <code>5 × clamp( your coverage ÷ best coverage − 0.10 × wasted measures, 0, 1 )</code>. A measure is <i>strong</i> if its effectiveness against a present problem is at least 0.6, <i>useful</i> from 0.3, and <i>wasted</i> below that.</li>
+<li>The total is rounded to the nearest 0.5 and graded from "Poor" to "Excellent".</li>
+</ul>
+
+<h3 id="p-photo">5.13 From a photo to a 3D model</h3>
+<p>The model is a <b>2.5D height field reconstructed from the photo's silhouette</b>, not true photogrammetry. Two cases:</p>
+<h4>A whole mountain with clear sky above the summit</h4>
+<ol>
+<li>Each photo is shrunk to the 257 × 257 grid. Sky is recognised only if the top of the picture is sky-coloured, not green and smooth (hazy hills are not sky). The sky-to-ground boundary in each column is the <b>skyline</b>, and clouds are told from snow by how they fade (clouds fade, snow meets the sky at a sharp edge).</li>
+<li>Front and back photos give the profile along x; right and left photos give it along z. The lowest skyline point is the valley floor and the highest is the summit.</li>
+<li>At 40 height levels the mountain is an ellipse whose widths come from those profiles (a missing direction assumes a round footprint). A loop then rescales every row and column so the outline matches the photographed skyline exactly.</li>
+<li><b>Scale:</b> the picture is read as an orthographic view whose full width spans <code>(n − 1) × cell</code> metres, so the relief is <code>skyline range × (image height ÷ image width) × (n − 1) × cell</code>. This keeps slope angles true to the picture. Known sizes (<code>width</code> or <code>height</code>) override the estimate.</li>
+</ol>
+<h4>A close-up of a slope (no sky): most landslide photos</h4>
+<p>The photo is treated as a hillside facing the camera: a valley floor in front, a face rising away from the camera at an angle (estimated as 33° + 20° × the fraction of bare ground, or given by <code>slope</code>), a crest, and ground falling away behind. Only the first photo is used. The default view is about 256 m wide, because a close-up does not show a whole 512 m mountain.</p>
+<h4>For both</h4>
+<ul>
+<li><b>Colour</b> is draped onto the final shape at three times the grid resolution. Parts that no camera sees are filled from the nearby seen ground (a pull-push fill, so the colours blend in), and then given real fine detail: patches of the photo's own fine texture (softened) are copied onto them, so a hidden side has grain rather than a smooth blur.</li>
+<li><b>Ground cover</b> per cell comes from colour and texture: water (blue, low and flat), snow (neutral, bright, smooth, high), vegetation (a shadow-tolerant "greenness" score plus a dark cool-forest rule), rock (low saturation, or warm but craggy and steep), otherwise soil. A 5 × 5 majority filter removes isolated cells.</li>
+<li>The <b>sun direction</b> is the one (24 compass directions × 3 heights) whose shading of the model correlates best with the photo's brightness, accepted only above a correlation of 0.30. It sets the model's light and baked shadows.</li>
+<li><b>Nothing is invented on top of the photo</b>: no 3D trees or buildings are added to a photo-built model; its own trees are in the draped texture.</li>
+</ul>
+
+<h3 id="p-results">5.14 Example results</h3>
+<p>These come from the built-in demo mountain (257 × 257 grid, 142 m high), run to the end with each measure on its own. They show the model behaving as the engineering suggests, and are examples, not predictions for any real site.</p>
+<table class="num">
+<tr><th>Ground moved (m³)</th><th>No measure</th><th>Drainage</th><th>Cohesion</th><th>Barrier</th><th>Buttress</th><th>All parts</th></tr>
+<tr><td>Rainfall slide</td><td>55,993</td><td>40,001 (−29 %)</td><td>42,920 (−23 %)</td><td>56,018 (0 %)</td><td>55,993</td><td>36,964 (−34 %)</td></tr>
+<tr><td>Earthquake slide</td><td>17,696</td><td>17,696</td><td>6,292 (−64 %)</td><td>17,726</td><td>17,696</td><td>6,292 (−64 %)</td></tr>
+<tr><td>Rotational slump</td><td>17,136</td><td>0 (stable)</td><td>17,136</td><td>17,136</td><td>0 (stable)</td><td>0 (stable)</td></tr>
+<tr><td>Debris flow (reach)</td><td>273 m</td><td>273 m</td><td>273 m</td><td>260 m</td><td>273 m</td><td>260 m</td></tr>
+<tr><td>Rock avalanche (reach)</td><td>233 m</td><td>233 m</td><td>233 m</td><td>213 m</td><td>233 m</td><td>213 m</td></tr>
+</table>
+<p><b>By soil type</b> (same mountain, no measure, ground moved in m³), with the range of how much could slide in a heavy storm (10th to 90th percentile, 50th in brackets):</p>
+<table class="num">
+<tr><th>Soil</th><th>Rainfall slide</th><th>Earthquake slide</th><th>Rotational slump</th><th>Heavy-storm range</th></tr>
+<tr><td>Typical mixed</td><td>55,993</td><td>17,696</td><td>17,136</td><td>15,900 to 89,700 (29,600)</td></tr>
+<tr><td>Clay</td><td>28,247</td><td>9,266</td><td>17,136</td><td>3,000 to 48,200 (22,600)</td></tr>
+<tr><td>Silt / loam</td><td>74,914</td><td>36,522</td><td>17,136</td><td>18,900 to 105,900 (41,100)</td></tr>
+<tr><td>Sand / gravel</td><td>51,543</td><td>41,862</td><td>17,136</td><td>23,500 to 58,200 (35,500)</td></tr>
+<tr><td>Weathered rock</td><td>24,307</td><td>3,961</td><td>17,136</td><td>200 to 28,900 (10,400)</td></tr>
+</table>
+<p>Cohesive and cemented soils (clay, weathered rock) move least; loose, cohesionless sand is the most vulnerable to shaking; silt, which has little cohesion, slides most in rain. The rotational slump does not change with soil type in this model (its friction is calibrated, see section 5.1). A single simulated slide falls inside the range for the same soil.</p>
+<p>The pattern is the physics: drainage and roots reduce how much ground starts to move; barriers do not stop a slide starting but shorten how far flows travel; drainage or a toe buttress is what stabilises a slump; a measure that does not act on a problem changes nothing.</p>
+
+<h3 id="p-limits">5.15 Assumptions and limits</h3>
+<ul>
+<li><b>Typical ground.</b> Soil depth, cohesion and friction come from the ground cover, the slope and the soil type you choose, with typical values, not from a site investigation. There is no geology, bedrock depth or soil testing.</li>
+<li><b>Simplified water.</b> Saturation rises linearly towards a soil-dependent cap. There is no real infiltration or groundwater flow model, and rain intensity and duration are not separate inputs.</li>
+<li><b>One slide at a time,</b> starting at one point chosen by simple scoring, with a seeded earthquake motion (the same shaking every run; there is no choice of record).</li>
+<li><b>Runout is not calibrated</b> against real events; friction values are typical, so travel distances are indicative only.</li>
+<li><b>Snow avalanches</b> reuse the rock-avalanche flow model. There is no snow physics.</li>
+<li><b>Rockfall</b> is modelled as a granular avalanche, not as individual bouncing blocks.</li>
+<li><b>Mitigation</b> is placed at fixed positions with fixed sizes, and structures do not fail or have a capacity limit. The effectiveness table is expert judgement.</li>
+<li><b>The 3D shape</b> is a height field built from silhouettes or an assumed face. It cannot show overhangs, cannot know the shape of unseen sides, and its scale is only as good as the photo's proportions or the sizes you give.</li>
+<li><b>The grid</b> is 257 × 257 cells, so very large or very small features are not resolved.</li>
+</ul>
+<a class="top" href="#overview">Back to top</a>
+
+<!-- ========================================================================================== -->
+<h2 id="setup">6. Setup and running</h2>
+<p>These steps are for Windows with PowerShell. You need <b>Python 3.11 or newer</b> (python.org; tick "Add python.exe to PATH") and a free <b>Gemini API key</b> from Google AI Studio.</p>
+
+<h3>6.1 One-time setup</h3>
+<p><b>1. Open PowerShell in the project folder.</b></p>
+<pre><code>cd "C:\Users\sabav\OneDrive\Desktop\Landslide_m_game\Landslide_m_game"</code></pre>
+<p><b>2. Create a fresh virtual environment.</b> A <code>.venv</code> folder copied from another computer will not work: delete it first. (If PowerShell says <code>python</code> is not recognised, use its full path, for example <code>C:\Users\sabav\AppData\Local\Programs\Python\Python314\python.exe</code>, or <code>py -3</code>.)</p>
+<pre><code>Remove-Item .venv -Recurse -Force
+python -m venv .venv
+.venv\Scripts\Activate.ps1</code></pre>
+<p>If PowerShell refuses to run the activate script, run <code>Set-ExecutionPolicy -Scope Process Bypass</code> and try again. The prompt should now start with <code>(.venv)</code>. For best speed keep the project, or at least the environment, outside OneDrive.</p>
+<p><b>3. Install the packages and the browser used by the ranking step.</b></p>
+<pre><code>pip install -r requirements.txt
+playwright install chromium</code></pre>
+<p><b>4. Create the <code>.env</code> file</b> in the project folder (never commit or share it) with your key:</p>
+<pre><code>GEMINI_API_KEY=your-key-here</code></pre>
+
+<h3>6.2 Start the server</h3>
+<pre><code>cd backend
+uvicorn main:app</code></pre>
+<p>Open <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the window to stop. Use <code>uvicorn main:app --reload</code> only while editing Python code (a restart in the middle of an upload looks like a crash). Every time you come back, open PowerShell, activate the environment (<code>.venv\Scripts\Activate.ps1</code>), then run the two lines above.</p>
+<p>To try the simulator on its own, open <a href="landslide3d.html">landslide3d.html</a>: click <b>Start simulator</b>, press <kbd>D</kbd> for the demo mountain, or add your own photos with <kbd>O</kbd> or by dragging them onto the simulator.</p>
+
+<h3>6.3 Settings (optional, in <code>.env</code>)</h3>
+<table>
+<tr><th style="width:30%">Setting</th><th>Default and meaning</th></tr>
+<tr><td><code>GEMINI_MODELS</code></td><td>Models to try, in order; each model has its own usage limit, so more models mean more capacity</td></tr>
+<tr><td><code>GEMINI_TIMEOUT_S</code>, <code>GEMINI_BUDGET_S</code></td><td>45 and 75: the longest one request, and the longest total retrying, may take</td></tr>
+<tr><td><code>MAX_UPLOAD_MB</code></td><td>40: largest photo accepted</td></tr>
+<tr><td><code>AI_CACHE_TTL_S</code></td><td>86400: the AI's reading of an identical photo is reused this long</td></tr>
+<tr><td><code>LARIMIT_MAX_PARALLEL</code>, <code>LARIMIT_QUEUE_WAIT_S</code></td><td>1 and 30: LaRiMiT runs at once (each opens a browser window), and how long a request waits for a free slot</td></tr>
+<tr><td><code>LARIMIT_CACHE_TTL_S</code>, <code>LARIMIT_TOTAL_TIMEOUT_S</code></td><td>3600 and 150: reuse of an identical case's ranking, and the time limit for one run</td></tr>
+</table>
+
+<h3>6.4 If something goes wrong</h3>
+<table>
+<tr><th style="width:34%">Symptom</th><th>What to do</th></tr>
+<tr><td><code>ModuleNotFoundError: google</code></td><td>The environment is not active or step 3 was skipped. Activate it and run <code>pip install -r requirements.txt</code>.</td></tr>
+<tr><td>"The AI service's daily usage limit has been reached"</td><td>The Gemini key's quota is used up. Wait, add more models to <code>GEMINI_MODELS</code>, or enable billing on the key's Google Cloud project. Do not create extra keys to get around the limit.</td></tr>
+<tr><td>Port 8000 already in use</td><td>Stop the other server, or start with <code>uvicorn main:app --port 8001</code> and use that port in the address.</td></tr>
+<tr><td>Black box where the simulator should be</td><td>Your browser or graphics driver has WebGL2 turned off. Try Chrome or Edge.</td></tr>
+<tr><td>Keys do nothing in the simulator</td><td>Click inside the simulator once so it has the keyboard.</td></tr>
+<tr><td>Old simulator after an update</td><td>Press Ctrl+F5. (The server asks browsers to recheck the simulator files, so a normal refresh is usually enough.)</td></tr>
+</table>
+
+<h3>6.5 Rebuilding the simulator (only if you change its C++ code)</h3>
+<p>The compiled simulator is in <code>frontend/sim3d/</code>. The source is a separate C++ project. It needs the Emscripten SDK; its <code>web\build.ps1</code> script builds into <code>web\dist</code>, and you then copy those four files (<code>index.html</code>, <code>index.js</code>, <code>index.wasm</code>, <code>index.data</code>) into <code>frontend/sim3d/</code>. Keep a copy of the old files first so you can roll back. The same source also builds as a Windows program in Visual Studio. Command-line options work in both: <code>--scenario</code>, <code>--parts</code>, <code>--label</code>, <code>--width</code>, <code>--height</code>, <code>--slope</code>, <code>--rain</code>, <code>--water</code>, <code>--soil</code> (on the website they are address parameters without the dashes).</p>
+<a class="top" href="#overview">Back to top</a>
+
+<!-- ========================================================================================== -->
+<h2 id="refs">7. References</h2>
+<ul class="small">
+<li>Varnes, D. J. (1978). Slope movement types and processes. In <i>Landslides: Analysis and Control</i>, Transportation Research Board Special Report 176.</li>
+<li>Cruden, D. M. and Varnes, D. J. (1996). Landslide types and processes. In <i>Landslides: Investigation and Mitigation</i>, Transportation Research Board Special Report 247.</li>
+<li>Bishop, A. W. (1955). The use of the slip circle in the stability analysis of slopes. <i>Géotechnique</i> 5(1), 7–17.</li>
+<li>Newmark, N. M. (1965). Effects of earthquakes on dams and embankments. <i>Géotechnique</i> 15(2), 139–160.</li>
+<li>Voellmy, A. (1955). Über die Zerstörungskraft von Lawinen. <i>Schweizerische Bauzeitung</i> 73, 159–165.</li>
+<li>Savage, S. B. and Hutter, K. (1989). The motion of a finite mass of granular material down a rough incline. <i>Journal of Fluid Mechanics</i> 199, 177–215.</li>
+<li>Hungr, O. (1995). A model for the runout analysis of rapid flow slides, debris flows, and avalanches. <i>Canadian Geotechnical Journal</i> 32(4), 610–623.</li>
+</ul>
+<p class="small">The LaRiMiT tool used for ranking measures on the website is an external service; its scoring is its own and is not reproduced here.</p>
+</main>
+</div>
+
+<script>
+// Shade the effectiveness table: white (0) to blue (1).
+document.querySelectorAll('#effTable td.v').forEach(td => {
+  const v = parseFloat(td.textContent);
+  td.style.background = 'rgba(51,122,183,' + (0.08 + 0.72 * v).toFixed(2) + ')';
+  if (v >= 0.6) td.style.color = '#fff', td.style.fontWeight = '700';
+});
+// Highlight the current section in the contents list.
+(function () {
+  const links = [...document.querySelectorAll('aside.toc a')];
+  const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const secs = [...byId.keys()].map(id => document.getElementById(id)).filter(Boolean);
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { links.forEach(l => l.classList.remove('on')); byId.get(e.target.id).classList.add('on'); } });
+  }, {rootMargin: '-10% 0px -80% 0px'});
+  secs.forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>

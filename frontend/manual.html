@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your input | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#333; --muted:#6b7480; --line:#ccc;
+         --blue:#337ab7; --blue-dark:#2e6da4; --miss:#b3261e; --miss-bg:#fdecea; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:880px;margin:0 auto;padding:18px 24px}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  main{max-width:880px;margin:0 auto;padding:28px 24px 64px}
+  .step{color:var(--muted);font-size:.9rem;margin:0 0 6px}
+  h2{font:700 2.1rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 10px}
+  .lead{color:var(--muted);margin:0 0 8px;max-width:70ch}
+  .meta{color:var(--muted);font-size:.9rem;margin:0 0 22px}
+  .field{margin-bottom:22px}
+  .field > label{display:block;font:700 1.2rem/1.3 Lato,"Helvetica Neue",Arial,sans-serif;margin-bottom:6px}
+  .i{display:inline-block;width:16px;height:16px;margin-left:8px;border-radius:3px;background:#4a90e2;color:#fff;
+     font:700 11px/16px Arial,sans-serif;text-align:center;vertical-align:2px;cursor:help}
+  select{width:100%;height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#555;font:1rem Arial,sans-serif}
+  select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  .field.missing select{border-color:var(--miss);background:var(--miss-bg)}
+  .hint{font-size:.88rem;color:var(--muted);margin-top:5px}
+  .hint button{font:inherit;font-size:.88rem;padding:0;border:0;background:none;color:var(--blue);cursor:pointer;text-decoration:underline;margin-left:6px}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:28px}
+  button.primary{font:inherit;font-size:1.1rem;padding:10px 24px;border:1px solid var(--blue-dark);border-radius:4px;background:var(--blue);color:#fff;cursor:pointer}
+  button.primary:hover{background:var(--blue-dark)}
+  button.primary:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+  a.back{color:var(--blue)}
+  #status{margin-top:14px;min-height:1.4em;color:var(--miss);font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="head-inner"><a href="home.html">SlopeWise</a></div></header>
+<main id="app">
+  <p class="step">Step 2 of 3</p>
+  <h2>Your input</h2>
+  <p class="lead">A photo cannot show these reliably, so please enter them from what you know about the site. Everything else was read from the photo and you can check it on the next page.</p>
+  <p class="meta" id="meta"></p>
+  <div id="fields"></div>
+  <div class="actions">
+    <button class="primary" id="next" type="button">Continue</button>
+    <a class="back" href="index.html">Choose another photo</a>
+  </div>
+  <div id="status" role="status"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch(e){ return null; } };
+const analysis = read('analysis'), prev = read('manual') || {};
+
+// Fields a photo cannot show: rate of movement and the water fields. Anything the AI could not read is added too.
+const ALWAYS = /rate|ground|surface/i;
+const ORDER = [/type of analysis/, /type of movement/, /material/, /depth/, /rate/, /ground/, /surface/];
+const rank = label => { const i = ORDER.findIndex(re => re.test(label.toLowerCase())); return i < 0 ? 99 : i; };
+const pct = c => Math.round(c * 100);
+const entries = [], values = {};
+
+function badge(text){ const s = document.createElement('span'); s.className = 'i'; s.textContent = 'i'; s.title = text; return s; }
+
+function build(cfg){
+  for(const [key, s] of Object.entries(cfg.fields)){
+    const f = analysis.fields[key];
+    if(ALWAYS.test(s.label) || !f) entries.push({key, label: s.label, options: s.options, f});
+  }
+  entries.sort((a, b) => rank(a.label) - rank(b.label));
+
+  for(const e of entries){
+    const box = document.createElement('div'); box.className = 'field'; box.id = 'f-' + e.key;
+    const lab = document.createElement('label'); lab.htmlFor = 's-' + e.key; lab.textContent = e.label;
+    lab.appendChild(badge(e.f ? 'A photo cannot show this reliably' : 'Not read from the photo'));
+    const sel = document.createElement('select'); sel.id = 's-' + e.key;
+    sel.add(new Option('Choose...', ''));
+    e.options.forEach(o => sel.add(new Option(o, o)));
+    values[e.key] = prev[e.key] || '';
+    sel.value = values[e.key];
+    sel.onchange = () => { values[e.key] = sel.value; box.classList.remove('missing'); };
+
+    const hint = document.createElement('div'); hint.className = 'hint';
+    if(e.f && e.options.includes(e.f.value)){
+      hint.textContent = (e.f.confidence === null ? 'Rainfall suggestion: ' : 'Photo suggestion: ') + e.f.value +
+                         (e.f.confidence === null ? '' : ' (' + pct(e.f.confidence) + '% sure)');
+      const use = document.createElement('button'); use.type = 'button'; use.textContent = 'Use this';
+      use.onclick = () => { sel.value = e.f.value; values[e.key] = e.f.value; box.classList.remove('missing'); };
+      hint.appendChild(use);
+    } else {
+      hint.textContent = 'Could not be read from the photo.';
+    }
+    box.append(lab, sel, hint); $('fields').appendChild(box);
+  }
+
+  const m = analysis.meta || {};
+  $('meta').textContent = m.lat != null
+    ? `Location ${m.lat.toFixed(4)}, ${m.lon.toFixed(4)} | Date ${m.date || 'unknown'} | 30-day rainfall ${m.rain_mm ?? 'unavailable'} mm`
+    : 'No GPS found in this photo, so there is no rainfall suggestion for the water fields.';
+}
+
+$('next').onclick = () => {
+  const missing = entries.filter(e => !values[e.key]);
+  if(missing.length){
+    missing.forEach(e => $('f-' + e.key).classList.add('missing'));
+    $('status').textContent = 'Choose a value for: ' + missing.map(e => e.label).join(', ') + '.';
+    $('f-' + missing[0].key).scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+  sessionStorage.setItem('manual', JSON.stringify(values));
+  location.href = 'form.html';
+};
+
+(async function(){
+  if(!analysis){
+    $('app').innerHTML = '<h2>No photo yet</h2><p class="lead">Upload a photo first.</p><a class="back" href="index.html">Go to upload</a>';
+    return;
+  }
+  const cfg = await (await fetch('/api/config')).json();
+  build(cfg);
+})().catch(e => { $('app').textContent = 'Could not load this page: ' + e.message; });
+</script>
+</body>
+</html>

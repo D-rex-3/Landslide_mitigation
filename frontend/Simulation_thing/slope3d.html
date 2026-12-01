@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slope simulation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0e171b;--panel:#16242a;--line:#2b414a;--ink:#e6eef0;--mute:#8fa5ad;--accent:#e0a63a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:14px}
+  #view{position:fixed;inset:0}
+  #panel{position:fixed;top:12px;left:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  h1{font-size:16px;margin:0 0 10px;font-weight:600}
+  label{display:block;margin:10px 0 4px;color:var(--mute)}
+  select,input[type=file],input[type=range]{width:100%}
+  select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+  .row{display:flex;gap:8px;margin-top:12px}
+  button{flex:1;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);
+    color:var(--ink);font:inherit;cursor:pointer}
+  button.go{background:var(--accent);border-color:var(--accent);color:#1a1405;font-weight:600}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #status{margin-top:12px;color:var(--mute);min-height:2.6em}
+  #note{margin-top:8px;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>Slope simulation</h1>
+
+  <label for="photo">Slope photo</label>
+  <input id="photo" type="file" accept="image/*">
+
+  <label for="movement">Type of movement</label>
+  <select id="movement">
+    <option value="translational">Translational slide</option>
+    <option value="rotational">Rotational slide</option>
+    <option value="flow">Debris / earth flow</option>
+    <option value="fall">Rock fall</option>
+  </select>
+
+  <label for="mitigation">Mitigation</label>
+  <select id="mitigation">
+    <option value="none">None</option>
+    <option value="wall">Retaining wall</option>
+    <option value="terraces">Terraces</option>
+    <option value="baffles">Baffles (impediments)</option>
+    <option value="drain">Drainage</option>
+    <option value="stakes">Live stakes (plants)</option>
+  </select>
+
+  <label for="relief">Relief strength</label>
+  <input id="relief" type="range" min="0.2" max="2.5" step="0.1" value="1.2">
+
+  <div class="row">
+    <button id="play" class="go">Play slide</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div id="note">Illustration only. The mitigation drawings show the idea, not an engineered design (no real sizes or spacing).</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const status = t => { $('status').textContent = t; };
+
+/* ---------- settings ---------- */
+// speed = units/second, drift = sideways wobble, run = how far down it travels without help
+// (as a fraction of slope height, measured from the centre), curl = curved path
+const MOVES = {
+  translational:{speed:1.2, drift:.12, run:-.35, curl:0,  src:'band'},
+  rotational:   {speed:.8,  drift:.10, run:-.15, curl:.5, src:'disc'},
+  flow:         {speed:2.0, drift:.50, run:-.47, curl:.2, src:'chute'},
+  fall:         {speed:1.4, drift:.15, run:-.40, curl:0,  src:'edge', grav:3}
+};
+const SPEED_MUL = {none:1, wall:1, terraces:.8, baffles:.7, drain:.6, stakes:.5};
+
+// turns a LaRiMiT measure name into one of our 4 drawings
+function mapMitigation(s){
+  s = (s||'').toLowerCase();
+  if(/baffle|impediment|obstacle|check dam|block/.test(s)) return 'baffles';
+  if(/wall|retain|gabion|crib/.test(s)) return 'wall';
+  if(/terrac|bench|regrad|grading/.test(s)) return 'terraces';
+  if(/drain|dewat|water|trench/.test(s)) return 'drain';
+  if(/veg|stake|plant|bio|grass|tree/.test(s)) return 'stakes';
+  return 'none';
+}
+
+/* ---------- three.js basics ---------- */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio);
+renderer.outputEncoding = THREE.sRGBEncoding;
+$('view').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e171b);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+camera.position.set(0, 7, 11);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, .5, 0);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445055, .9));
+const sun = new THREE.DirectionalLight(0xfff2d8, .8);
+sun.position.set(5, 10, 6);
+scene.add(sun);
+
+// "world" is tilted so the picture lies back like a hillside.
+// Inside it: x = left/right, y = uphill (+) / downhill (-), z = height.
+const world = new THREE.Group();
+world.rotation.x = -1.0;
+scene.add(world);
+const mitig = new THREE.Group();
+world.add(mitig);
+
+function resize(){
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- terrain from a depth map ---------- */
+let T = null;   // {w,h,depth,heights,pw,ph,mesh}
+
+function buildTerrain(depth, w, h, tex, aspect){
+  if(T){ world.remove(T.mesh); T.mesh.geometry.dispose(); }
+  tex.encoding = THREE.sRGBEncoding;
+  const pw = 10, ph = Math.min(10 * aspect, 9);
+  const geo = new THREE.PlaneGeometry(pw, ph, w - 1, h - 1);
+  const mat = new THREE.MeshStandardMaterial({map:tex, roughness:1, side:THREE.DoubleSide});
+  const mesh = new THREE.Mesh(geo, mat);
+  world.add(mesh);
+  T = {w, h, depth, heights:new Float32Array(w*h), pw, ph, mesh};
+  applyRelief();
+}
+
+function applyRelief(){
+  if(!T) return;
+  const k = +$('relief').value;
+  const pos = T.mesh.geometry.attributes.position;
+  for(let i = 0; i < T.heights.length; i++){
+    T.heights[i] = T.depth[i] * k;
+    pos.setZ(i, T.heights[i]);
+  }
+  pos.needsUpdate = true;
+  T.mesh.geometry.computeVertexNormals();
+  resetScene();
+}
+
+function hAt(x, y){
+  const ix = Math.max(0, Math.min(T.w-1, Math.round((x + T.pw/2) / T.pw * (T.w-1))));
+  const iy = Math.max(0, Math.min(T.h-1, Math.round((T.ph/2 - y) / T.ph * (T.h-1))));
+  return T.heights[iy * T.w + ix];
+}
+
+function loadImg(url){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = url;
+  });
+}
+
+async function loadPhoto(file){
+  status('Estimating depth from the photo… (the first time can take a minute)');
+  const photoUrl = URL.createObjectURL(file);
+  try{
+    const fd = new FormData();
+    fd.append('file', file, file.name || 'slope.jpg');
+    const r = await fetch('/api/depth', {method:'POST', body:fd});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const dimg = await loadImg(URL.createObjectURL(await r.blob()));
+    const w = Math.min(dimg.width, 180);
+    const h = Math.round(w * dimg.height / dimg.width);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(dimg, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data;
+    const d = new Float32Array(w * h);
+    for(let i = 0; i < d.length; i++) d[i] = px[i*4] / 255;
+    buildTerrain(d, w, h, new THREE.TextureLoader().load(photoUrl), dimg.height / dimg.width);
+    status('Relief built from your photo. Depth is relative, not to scale.');
+  }catch(e){
+    console.error(e);
+    status('Could not reach /api/depth, so a generic slope is shown instead.');
+    buildFallback();
+  }
+}
+
+function buildFallback(){
+  const w = 120, h = 90, d = new Float32Array(w * h);
+  for(let j = 0; j < h; j++) for(let i = 0; i < w; i++){
+    const x = i / w, y = j / h;
+    d[j*w + i] = .25 + .3 * (1 - y) + .06 * Math.sin(x*14) * Math.cos(y*9) + .03 * Math.sin(x*37 + y*21);
+  }
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 192;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 192);
+  gr.addColorStop(0, '#6f7f4a'); gr.addColorStop(1, '#8b6b43');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 192);
+  for(let i = 0; i < 1800; i++){
+    g.fillStyle = `rgba(${Math.random()<.5?'40,50,25':'120,90,55'},.12)`;
+    g.fillRect(Math.random()*256, Math.random()*192, 3, 3);
+  }
+  buildTerrain(d, w, h, new THREE.CanvasTexture(c), h / w);
+}
+
+/* ---------- mitigation drawings ---------- */
+const ROWS = [.1, -.06, -.22, -.38];   // rows of baffles, as a fraction of slope height
+function mat(c){ return new THREE.MeshStandardMaterial({color:c, roughness:.9}); }
+
+function buildMitigation(){
+  while(mitig.children.length) mitig.remove(mitig.children[0]);
+  if(!T) return;
+  const m = $('mitigation').value, {pw, ph} = T, n = 24, seg = pw / n;
+
+  if(m === 'wall'){
+    const y = -.2 * ph, material = mat(0x9aa0a3);
+    for(let i = 0; i < n; i++){
+      const x = -pw/2 + seg * (i + .5);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(seg*1.05, .16, .5), material);
+      b.position.set(x, y, hAt(x, y) + .2);
+      mitig.add(b);
+    }
+  }
+  if(m === 'terraces'){
+    const material = mat(0xb9a27a);
+    for(const f of [.05, -.12, -.29]){
+      const y = f * ph;
+      for(let i = 0; i < n; i++){
+        const x = -pw/2 + seg * (i + .5);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(seg*1.05, .35, .12), material);
+        b.position.set(x, y, hAt(x, y) + .06);
+        mitig.add(b);
+      }
+    }
+  }
+  if(m === 'baffles'){
+    const material = mat(0x8d949a);
+    ROWS.forEach((f, r) => {
+      const y = f * ph;
+      for(let x = -4.4 + (r % 2) * .55; x <= 4.5; x += 1.1){
+        const b = new THREE.Mesh(new THREE.BoxGeometry(.5, .3, .4), material);
+        b.position.set(x, y, hAt(x, y) + .18);
+        mitig.add(b);
+      }
+    });
+  }
+  if(m === 'drain'){
+    const material = new THREE.MeshStandardMaterial({color:0x3b8fd6, roughness:.3});
+    for(const x0 of [-3, 0, 3]){
+      const pts = [];
+      for(let y = ph*.4; y > -ph*.45; y -= .25){
+        const x = x0 + .6 * Math.sin(y * 1.3);
+        pts.push(new THREE.Vector3(x, y, hAt(x, y) + .05));
+      }
+      mitig.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, .05, 6), material));
+    }
+  }
+  if(m === 'stakes'){
+    const stem = mat(0x6b4a2f), leaf = mat(0x4f9a3b);
+    const sg = new THREE.CylinderGeometry(.025, .025, .35, 6).rotateX(Math.PI/2);
+    const lg = new THREE.SphereGeometry(.1, 8, 6);
+    for(let x = -4.5; x <= 4.5; x += .75) for(let y = ph*.35; y > -ph*.1; y -= .6){
+      const jx = x + (Math.random() - .5) * .2, jy = y + (Math.random() - .5) * .2, z = hAt(jx, jy);
+      const s = new THREE.Mesh(sg, stem); s.position.set(jx, jy, z + .17);
+      const l = new THREE.Mesh(lg, leaf); l.position.set(jx, jy, z + .38);
+      mitig.add(s, l);
+    }
+  }
+}
+
+/* ---------- landslide particles ---------- */
+const N = 450;
+const S = {x:new Float32Array(N), y:new Float32Array(N), stop:new Float32Array(N),
+           v:new Float32Array(N), delay:new Float32Array(N), phase:new Float32Array(N), rnd:new Float32Array(N)};
+let inst = null, running = false, t = 0;
+const dummy = new THREE.Object3D();
+
+function spawn(i, mv){
+  const {pw, ph} = T, cy = ph * .22, r = Math.random;
+  let x, y;
+  if(mv.src === 'band'){ x = (r()-.5) * 5; y = cy + (r()-.5); }
+  else if(mv.src === 'disc'){ const rad = 1.3 * Math.sqrt(r()), a = r() * 6.283; x = rad * Math.cos(a) * 1.2; y = cy + rad * Math.sin(a); }
+  else if(mv.src === 'chute'){ x = (r()-.5) * 1.6; y = ph * .28 + (r()-.5) * 2.2; }
+  else { x = (r()-.5) * 5; y = Math.min(ph*.4 + r()*.25, ph/2 - .1); }
+  S.x[i] = Math.max(-pw/2 + .2, Math.min(pw/2 - .2, x));
+  S.y[i] = y;
+}
+
+function planStop(i, mv, mit){
+  const ph = T.ph, y0 = S.y[i], r = Math.random;
+  const runY = mv.run * ph + r() * .3;                    // where it would stop with no help
+  if(mit === 'wall'){
+    const wy = -.2 * ph;
+    if(runY < wy) return r() < .08 ? runY : wy + .15 + r() * .35;   // piles up behind the wall, a few spill over
+    return runY;
+  }
+  if(mit === 'terraces'){
+    for(const f of [.05, -.12, -.29]){
+      const ly = f * ph;
+      if(ly < y0 && ly > runY && r() < .5) return ly + .1 + r() * .15;   // caught on a ledge
+    }
+    return runY;
+  }
+  if(mit === 'baffles'){
+    for(const f of ROWS){
+      const ly = f * ph;
+      if(ly < y0 && ly > runY && r() < .35) return ly + .1 + r() * .15;   // hits a block and stops
+    }
+    return y0 - (y0 - runY) * .75;                                         // others slowed down
+  }
+  if(mit === 'drain')  return y0 - (y0 - runY) * .55;     // less water, shorter run-out
+  if(mit === 'stakes') return y0 - (y0 - runY) * .40;     // roots hold the soil, shortest run-out
+  return runY;
+}
+
+function resetScene(){
+  if(!T) return;
+  running = false; t = 0;
+  buildMitigation();
+  if(inst) world.remove(inst);
+  inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.075, 0), mat(0x6b4a2f), N);
+  world.add(inst);
+  const mv = MOVES[$('movement').value], mit = $('mitigation').value;
+  for(let i = 0; i < N; i++){
+    spawn(i, mv);
+    S.v[i] = 0; S.rnd[i] = Math.random(); S.phase[i] = Math.random() * 6.283;
+    S.delay[i] = Math.random() * 1.5;
+    S.stop[i] = planStop(i, mv, mit);
+  }
+  draw();
+}
+
+function step(dt){
+  if(!running || !T) return;
+  t += dt;
+  const mv = MOVES[$('movement').value], mul = SPEED_MUL[$('mitigation').value], hw = T.pw/2 - .2;
+  for(let i = 0; i < N; i++){
+    if(t < S.delay[i] || S.y[i] <= S.stop[i]) continue;
+    let spd;
+    if(mv.grav){ S.v[i] += mv.grav * dt * mul; spd = S.v[i] + .3; }
+    else spd = mv.speed * mul * (.7 + .6 * S.rnd[i]);
+    const slow = Math.max(.15, Math.min(1, (S.y[i] - S.stop[i]) / .6 + .15));   // eases to a stop
+    S.y[i] = Math.max(S.stop[i], S.y[i] - spd * slow * dt);
+    S.x[i] += (mv.drift * (S.rnd[i] - .5) * 2 + mv.curl * Math.sin(t * 2 + S.phase[i])) * dt * slow;
+    S.x[i] = Math.max(-hw, Math.min(hw, S.x[i]));
+  }
+  draw();
+}
+
+function draw(){
+  if(!inst || !T) return;
+  for(let i = 0; i < N; i++){
+    dummy.position.set(S.x[i], S.y[i], hAt(S.x[i], S.y[i]) + .06);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- wiring ---------- */
+$('play').onclick = () => { resetScene(); running = true; };
+$('reset').onclick = resetScene;
+$('movement').onchange = resetScene;
+$('mitigation').onchange = resetScene;
+$('relief').oninput = applyRelief;
+$('photo').onchange = e => { if(e.target.files[0]) loadPhoto(e.target.files[0]); };
+
+// lets results.html control this page, e.g. slope3d.html?movement=flow&mitigation=Retaining%20wall&photo=/uploads/slope.jpg
+function applyMeasure(name){
+  const m = mapMitigation(name);
+  $('mitigation').value = m;
+  if(m === 'none' && name && !/none/i.test(name)) status('No drawing for "' + name + '" yet, so the slide is shown without protection.');
+}
+window.setLandslide = o => {
+  if(o.movement && MOVES[o.movement]) $('movement').value = o.movement;
+  if(o.mitigation) applyMeasure(o.mitigation);
+  resetScene();
+};
+// the Simulation page sends the measure, movement and photo here
+addEventListener('message', e => {
+  if(e.origin !== location.origin) return;
+  const d = e.data || {};
+  if(d.type !== 'slope3d') return;
+  window.setLandslide(d);
+  if(d.photo) fetch(d.photo).then(r => r.blob()).then(loadPhoto).catch(() => {});
+});
+if(MOVES[P.get('movement')]) $('movement').value = P.get('movement');
+if(P.get('mitigation')) $('mitigation').value = mapMitigation(P.get('mitigation'));
+
+let last = performance.now();
+(function loop(now){
+  step(Math.min(.05, (now - last) / 1000)); last = now;
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+})(last);
+
+if(P.get('photo')){
+  fetch(P.get('photo')).then(r => r.blob()).then(loadPhoto).catch(buildFallback);
+} else {
+  buildFallback();
+  status('Showing a generic slope. Upload a photo to build its relief.');
+}
+})();
+</script>
+</body>
+</html>
+

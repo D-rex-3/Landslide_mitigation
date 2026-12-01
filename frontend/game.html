@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the measure | SlopeWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --dark:#14181f; --dark-2:#222934; --ink:#2a303a; --muted:#6b7480; --line:#d9dde3;
+         --ok:#1e7e34; --ok-bg:#e8f5ec; --bad:#b3261e; --bad-bg:#fdecea; --blue:#337ab7; --blue-dark:#2e6da4; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{background:var(--dark);color:#fff;border-bottom:3px solid var(--dark-2)}
+  .head-inner{max-width:880px;margin:0 auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .head-inner a{color:#fff;font:600 1.15rem "Source Serif 4",Georgia,serif;text-decoration:none}
+  #score{font-weight:700;border:1px solid #4a5463;border-radius:3px;padding:3px 12px;white-space:nowrap}
+  main{max-width:880px;margin:0 auto;padding:28px 24px 64px}
+  h2{font:700 1.9rem/1.15 Lato,"Helvetica Neue",Arial,sans-serif;margin:0 0 6px}
+  h3{font:700 1.2rem/1.2 Lato,"Helvetica Neue",Arial,sans-serif;margin:28px 0 10px}
+  .lead{color:var(--muted);margin:0 0 20px}
+  .case{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 24px;
+        border:1px solid var(--line);border-radius:4px;padding:16px 18px;background:#fafbfc}
+  .case small{display:block;color:var(--muted);font-size:.8rem}
+  .case span{font-weight:700}
+  .prio{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+  button.opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:14px 18px;margin-bottom:12px;
+        border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+  button.opt:hover:not(:disabled){border-color:var(--dark);background:#f6f7f9}
+  button.opt:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+  button.opt:disabled{cursor:default}
+  .letter{flex:none;width:34px;height:34px;border-radius:50%;background:var(--dark);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .name{flex:1;font-weight:700}
+  .name small{display:block;font-weight:400;color:var(--muted)}
+  .sc{font-weight:700;white-space:nowrap}
+  button.opt.correct{border-color:var(--ok);background:var(--ok-bg)}
+  button.opt.correct .letter{background:var(--ok)}
+  button.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+  button.opt.wrong .letter{background:var(--bad)}
+  button.opt.dim{opacity:.6}
+  #feedback{margin-top:8px}
+  .verdict{font:700 1.4rem Lato,Arial,sans-serif;margin:0 0 6px}
+  .verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
+  table{width:100%;border-collapse:collapse;border:1px solid var(--line);margin-top:10px}
+  th,td{text-align:left;padding:9px 10px;border:1px solid var(--line)}
+  th{background:#fafbfc;font-weight:700}
+  .tag{font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:3px;background:#eceff3;color:var(--dark)}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  a.btn{font:inherit;padding:10px 20px;border:1px solid var(--blue-dark);border-radius:4px;background:var(--blue);color:#fff;text-decoration:none;display:inline-block}
+  a.btn:hover{background:var(--blue-dark)}
+  a.btn.alt{background:#fff;color:var(--blue)}
+</style>
+</head>
+<body>
+<header><div class="head-inner"><a href="home.html">SlopeWise</a><span id="score"></span></div></header>
+<main id="app"></main>
+
+<script>
+const app = document.getElementById('app');
+const read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch(e){ return null; } };
+const save = (k, v) => sessionStorage.setItem(k, JSON.stringify(v));
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
+function shuffle(a){ a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Accepts [{id, measure, score}], [[id, measure, score]] or a {rows: [...]} wrapper
+function normalize(raw){
+  if(raw && !Array.isArray(raw) && Array.isArray(raw.rows)) raw = raw.rows;
+  if(!Array.isArray(raw)) return null;
+  const rows = raw.map(r => {
+    if(Array.isArray(r)) return {id: String(r[0] ?? ''), measure: String(r[1] ?? ''), score: Number(r[2])};
+    const k = Object.fromEntries(Object.entries(r || {}).map(([a, b]) => [a.toLowerCase(), b]));
+    return {id: String(k.id ?? ''), measure: String(k.measure ?? k.name ?? ''), score: Number(k.score)};
+  });
+  return rows.every(r => r.measure) ? rows : null;
+}
+
+// One correct option (the top score) and three clearly lower-scoring ones.
+const GAP = 0.03;
+function makeRound(rows){
+  const sorted = rows.filter(r => !isNaN(r.score)).sort((a, b) => b.score - a.score);
+  if(sorted.length < 4) return null;
+  const top = sorted[0];
+  let pool = sorted.filter(r => r.score <= top.score - GAP);
+  if(pool.length < 3) pool = sorted.filter(r => r.score < top.score);
+  if(pool.length < 3) return null;
+  const options = shuffle([top, ...shuffle(pool).slice(0, 3)]);
+  return {options, correctIndex: options.findIndex(o => o === top || (o.id === top.id && o.measure === top.measure)), answered: null};
+}
+
+function scoreChip(){
+  const s = read('score') || {played: 0, correct: 0};
+  document.getElementById('score').textContent = `Score ${s.correct} / ${s.played}`;
+}
+
+const result = read('result');
+const rows = result ? normalize(result.rows) : null;
+
+function message(title, text, linkText, href){
+  app.append(el('h2', '', title), el('p', 'lead', text));
+  const a = el('a', 'btn', linkText); a.href = href; app.appendChild(a);
+}
+
+if(!result){
+  message('No case yet', 'Upload a photo and submit the case parameters first.', 'Go to upload', 'index.html');
+} else if(!rows || !rows.length){
+  message('No question available', 'No ranked measures came back from the backend, so a question cannot be made.', 'Back to the form', 'form.html');
+} else {
+  let round = read('round');
+  if(!round){ round = makeRound(rows); if(round) save('round', round); }
+  if(!round){
+    message('No question available', 'There are not enough measures with clearly different scores to make four options.', 'See full ranking', 'results.html');
+  } else {
+    play(round);
+  }
+}
+
+function play(round){
+  scoreChip();
+  app.appendChild(el('h2', '', 'Choose the best mitigation measure'));
+  app.appendChild(el('p', 'lead', 'Which of these four measures scores highest in LaRiMiT for this case?'));
+
+  const box = el('div', 'case');
+  (result.params || []).forEach(p => {
+    const d = el('div'); d.append(el('small', '', p.label), el('span', '', p.value || 'Not set')); box.appendChild(d);
+  });
+  app.appendChild(box);
+  if((result.priorities || []).length)
+    app.appendChild(el('p', 'prio', 'Priorities: ' + result.priorities.map(p => p.label.replace('Importance of ', '') + ' ' + p.value).join(', ')));
+
+  app.appendChild(el('h3', '', 'Your options'));
+  const list = el('div', 'options');
+  const buttons = round.options.map((o, i) => {
+    const b = el('button', 'opt'); b.type = 'button';
+    const n = el('span', 'name', o.measure); if(o.id) n.appendChild(el('small', '', 'Measure ' + o.id));
+    b.append(el('span', 'letter', 'ABCD'[i]), n, el('span', 'sc'));
+    b.onclick = () => answer(i);
+    list.appendChild(b); return b;
+  });
+  app.appendChild(list);
+  const fb = el('div'); fb.id = 'feedback'; fb.setAttribute('aria-live', 'polite'); app.appendChild(fb);
+
+  function answer(i){
+    if(round.answered !== null) return;
+    round.answered = i; save('round', round);
+    const s = read('score') || {played: 0, correct: 0};
+    s.played++; if(i === round.correctIndex) s.correct++;
+    save('score', s); scoreChip();
+    reveal();
+  }
+
+  function reveal(){
+    const chosen = round.options[round.answered], right = round.options[round.correctIndex];
+    const ok = round.answered === round.correctIndex;
+    const rank = 1 + rows.filter(r => r.score > chosen.score).length;
+    buttons.forEach((b, i) => {
+      b.disabled = true;
+      b.querySelector('.sc').textContent = round.options[i].score.toFixed(2);
+      if(i === round.correctIndex) b.classList.add('correct');
+      else if(i === round.answered) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+    fb.innerHTML = '';
+    fb.appendChild(el('p', 'verdict ' + (ok ? 'ok' : 'bad'), ok ? 'Correct' : 'Not quite'));
+    fb.appendChild(el('p', '', ok
+      ? `${right.measure} has the highest LaRiMiT score (${right.score.toFixed(2)}) for this case.`
+      : `The highest-scoring measure is ${right.measure} (${right.score.toFixed(2)}). Your choice, ${chosen.measure}, ranked ${rank} of ${rows.length}.`));
+
+    const t = el('table'), tb = el('tbody'), hr = el('tr');
+    ['Rank', 'Measure', 'Score'].forEach(h => hr.appendChild(el('th', '', h)));
+    const th = el('thead'); th.appendChild(hr); t.append(th, tb);
+    [...round.options].sort((a, b) => b.score - a.score).forEach(o => {
+      const tr = el('tr'), name = el('td', '', o.measure);
+      if(o === chosen) { name.append(' ', el('span', 'tag', 'Your choice')); }
+      tr.append(el('td', '', String(1 + rows.filter(r => r.score > o.score).length)), name, el('td', '', o.score.toFixed(2)));
+      tb.appendChild(tr);
+    });
+    fb.appendChild(t);
+
+    const acts = el('div', 'actions');
+    const sim = el('a', 'btn', 'Continue to simulation'); sim.href = 'simulation.html';
+    const full = el('a', 'btn alt', 'See full ranking'); full.href = 'results.html';
+    const again = el('a', 'btn alt', 'Play another photo'); again.href = 'index.html';
+    acts.append(sim, full, again); fb.appendChild(acts);
+  }
+
+  if(round.answered !== null) reveal();
+}
+scoreChip();
+</script>
+</body>
+</html>

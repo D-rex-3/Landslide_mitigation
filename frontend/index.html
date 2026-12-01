@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlopeWise</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+
+<style>
+
+  :root {
+    --dark: #14181f;
+    --dark-2: #222934;
+    --ink: #1d232c;
+    --muted: #5f6b7a;
+    --line: #d9dde3;
+    --bg: #f4f5f7;
+    --panel: #fff;
+    --warn: #9a5b00;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+    position: relative;
+    min-height: 100vh;
+  }
+
+  /* Landslide photograph with a white transparent overlay */
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+
+    background:
+      linear-gradient(
+        rgba(255, 255, 255, 0.30),
+        rgba(255, 255, 255, 0.30)
+      ),
+      url("/static/landslide.jpg") center / cover no-repeat;
+
+    z-index: -1;
+  }
+
+  /* Header */
+
+  header {
+    background: var(--dark);
+    color: #fff;
+    border-bottom: 3px solid var(--dark-2);
+  }
+
+  .head-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 24px;
+  }
+
+  h1 {
+    font: 600 1.7rem/1.2 "Source Serif 4", Georgia, serif;
+    margin: 0 0 6px;
+  }
+
+  header p {
+    color: #aab3bf;
+    margin: 0;
+    max-width: 62ch;
+  }
+
+  /* Main section */
+
+  main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 32px 24px 56px;
+  }
+
+  /* White upload panel */
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 22px;
+  }
+
+  .panel h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Drag and drop area */
+
+  #drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 260px;
+
+    border: 2px dashed #aeb5bf;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: center;
+    color: var(--muted);
+    overflow: hidden;
+    background: #fafbfc;
+  }
+
+  #drop:hover {
+    background: #f1f3f6;
+  }
+
+  #drop.over,
+  #drop:focus-visible {
+    border-color: var(--dark);
+    background: #eceff3;
+    outline: none;
+  }
+
+  #drop strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Image preview */
+
+  #preview {
+    max-width: 100%;
+    max-height: 340px;
+    display: none;
+    border-radius: 3px;
+  }
+
+  /* Status message */
+
+  .soilrow {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .soilrow select {
+    font: inherit;
+    font-weight: 400;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .soilrow small {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  #status {
+    margin-top: 16px;
+    color: var(--muted);
+    min-height: 1.4em;
+  }
+
+  #status.err {
+    color: var(--warn);
+    font-weight: 600;
+  }
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="head-inner">
+    <h1>SlopeWise</h1>
+
+    <p>
+      Upload a photo. The case parameters are read from the image, GPS and local rainfall, then shown on a form for you to check and submit.
+    </p>
+  </div>
+</header>
+
+<main>
+
+  <section class="panel">
+
+    <h2>Photo</h2>
+
+    <div id="drop" tabindex="0" role="button" aria-label="Choose a photo">
+
+      <strong id="dropText">
+        Drop a photo here or click to choose
+      </strong>
+
+      <img id="preview" alt="Selected landslide photo">
+
+    </div>
+
+    <input id="file" type="file" accept="image/*" hidden>
+
+    <label class="soilrow">Soil on the slope (optional)
+      <select id="soil">
+        <option value="">None / I have no idea (typical mixed soil is assumed)</option>
+        <option value="clay">Clay (cohesive, takes water slowly)</option>
+        <option value="silt">Silt / loam</option>
+        <option value="sand">Sand / gravel (no cohesion, drains fast)</option>
+        <option value="weathered">Weathered rock (cemented, rough)</option>
+      </select>
+      <small>If you know it, the suggested fixes and the 3D simulator take it into account. Leave it alone and a typical mixed soil is assumed.</small>
+    </label>
+
+    <div id="status" role="status"></div>
+
+  </section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const drop = $('drop');
+const fileInput = $('file');
+
+// The soil type is optional; it is kept for the rest of the visit and handed to the 3D simulator page.
+const soilSel = $('soil');
+try { soilSel.value = sessionStorage.getItem('soil') || ''; } catch (e) {}
+soilSel.onchange = () => {
+  try {
+    if (soilSel.value) sessionStorage.setItem('soil', soilSel.value);
+    else sessionStorage.removeItem('soil');
+  } catch (e) {}
+};
+
+drop.onclick = () => fileInput.click();
+
+drop.onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    fileInput.click();
+  }
+};
+
+drop.ondragover = e => {
+  e.preventDefault();
+  drop.classList.add('over');
+};
+
+drop.ondragleave = () => {
+  drop.classList.remove('over');
+};
+
+drop.ondrop = e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+
+  if (e.dataTransfer.files[0]) {
+    handle(e.dataTransfer.files[0]);
+  }
+};
+
+fileInput.onchange = () =>
+  fileInput.files[0] && handle(fileInput.files[0]);
+
+
+function setStatus(t, err) {
+  const s = $('status');
+  s.textContent = t;
+  s.className = err ? 'err' : '';
+}
+
+
+const MAX_MB = 40;          // keep in step with MAX_UPLOAD_MB in backend/main.py
+let busy = false;           // one photo at a time: a second drop while waiting would start a second slow request
+
+// The server's errors are JSON like {"detail": "..."}; show just the sentence.
+async function errorText(r) {
+  const t = await r.text();
+  try { return JSON.parse(t).detail || t.slice(0, 200); } catch (e) { return t.slice(0, 200); }
+}
+
+async function handle(file) {
+
+  if (busy) return;
+  if (file.size > MAX_MB * 1024 * 1024) {
+    setStatus('That photo is larger than ' + MAX_MB + ' MB. Please choose a smaller file.', true);
+    return;
+  }
+  busy = true;
+
+  const old = $('preview').src;
+  $('preview').src = URL.createObjectURL(file);
+  if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);      // free the previous preview's memory
+
+  $('preview').style.display = 'block';
+  $('dropText').style.display = 'none';
+
+  // Show that something is happening (the AI step normally takes 10 to 30 seconds) and give up after 2 minutes.
+  const started = Date.now();
+  const tick = setInterval(() => {
+    const s = Math.round((Date.now() - started) / 1000);
+    setStatus('Reading the photo... ' + s + ' s' + (s < 25 ? ' (usually 10 to 30 seconds)' : ' (slower than usual, please keep waiting)'));
+  }, 1000);
+  setStatus('Reading the photo... 0 s (usually 10 to 30 seconds)');
+  const ctrl = new AbortController();
+  const giveUp = setTimeout(() => ctrl.abort(), 120000);
+
+  const fd = new FormData();
+  fd.append('photo', file);
+
+  try {
+
+    const r = await fetch('/api/analyze', {
+      method: 'POST',
+      body: fd,
+      signal: ctrl.signal
+    });
+
+    if (!r.ok) {
+      throw new Error(await errorText(r));
+    }
+
+    const data = await r.json();
+
+    sessionStorage.setItem('analysis', JSON.stringify(data));
+
+    sessionStorage.removeItem('edits');
+    sessionStorage.removeItem('result');
+    sessionStorage.removeItem('round');
+    sessionStorage.removeItem('manual');
+
+    location.href = 'manual.html';
+
+  } catch (e) {
+
+    setStatus(e.name === 'AbortError'
+      ? 'This is taking too long (over 2 minutes), so it was stopped. Please try again, or try a smaller photo.'
+      : 'Could not read the photo: ' + e.message, true);
+
+  } finally {
+
+    clearInterval(tick);
+    clearTimeout(giveUp);
+    busy = false;
+
+  }
+}
+
+</script>
+
+</body>
+</html>

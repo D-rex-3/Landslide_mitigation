@@ -1,0 +1,341 @@
+#version 330 core
+in vec3 vPos;
+in float vDepth;
+in float vSpeed;
+in float vKind;
+out vec4 FragColor;
+
+uniform vec3 uLightDir;
+uniform vec3 uTint;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+void main() {
+    bool wet = vDepth > 0.05;
+    bool marker = abs(vKind) > 0.5;
+    if (!wet && !marker) discard;
+
+    vec4 outCol = vec4(0.0);
+
+    if (marker) {                                       // village footprint (red) and mitigation works (yellow)
+        vec3 mc = vKind > 0.0 ? vec3(0.90, 0.20, 0.15) : vec3(0.95, 0.80, 0.10);
+        outCol = vec4(mc, vKind > 0.0 ? 0.35 : 0.65);
+    }
+
+    if (wet) {
+        vec3 dx = dFdx(vPos), dy = dFdy(vPos);
+        vec3 N = normalize(cross(dx, dy));
+        if (N.y < 0.0) N = -N;
+        float ndl = max(dot(N, uLightDir), 0.0);
+        float grain = noise(vPos.xz * 0.9 + vPos.y * 0.3);
+        vec3 col = uTint * (0.75 + 0.5 * grain);
+        col = mix(col, col * 0.55, clamp(vDepth / 8.0, 0.0, 1.0));                 // deeper = darker
+        col = mix(col, vec3(0.80, 0.76, 0.68), clamp(vSpeed / 20.0, 0.0, 1.0) * 0.45);   // fast = dusty
+        col *= 0.45 + 0.75 * ndl;
+        float a = smoothstep(0.05, 0.5, vDepth) * 0.96;
+        outCol = vec4(mix(outCol.rgb, col, a), max(outCol.a, a));
+    }
+    FragColor = outCol;
+}
+#version 330 core
+layout(location = 0) in vec2 aXZ;
+layout(location = 1) in vec4 aDyn;       // x = surface height (bed + flow), y = flow depth, z = speed, w = kind (+1 asset, -1 structure)
+
+uniform mat4 uView;
+uniform mat4 uProj;
+
+out vec3 vPos;
+out float vDepth;
+out float vSpeed;
+out float vKind;
+
+void main() {
+    vec3 p = vec3(aXZ.x, aDyn.x + 0.05, aXZ.y);
+    vPos = p;
+    vDepth = aDyn.y;
+    vSpeed = aDyn.z;
+    vKind = aDyn.w;
+    gl_Position = uProj * uView * vec4(p, 1.0);
+}
+#version 330 core
+in vec3 vPos;
+in vec3 vNormal;
+in vec3 vColor;
+in float vH;
+out vec4 FragColor;
+
+uniform vec3 uLightDir;
+uniform vec3 uCameraPos;
+uniform vec3 uHorizon;
+uniform vec3 uZenith;
+
+void main() {
+    vec3 N = normalize(vNormal);
+    float ndl = max(dot(N, uLightDir), 0.0);
+    float amb = mix(0.28, 0.55, N.y * 0.5 + 0.5);
+    vec3 col = vColor * (amb + 0.85 * ndl * vec3(1.0, 0.95, 0.85));
+    col *= 0.72 + 0.28 * clamp(vH * 1.2, 0.0, 1.0);          // darker towards the base
+    float d = length(uCameraPos - vPos);
+    float fog = clamp(1.0 - exp(-d * 0.00018), 0.0, 0.5);
+    col = mix(col, mix(uHorizon, uZenith, 0.15), fog);
+    FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+#version 330 core
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in float aMat;          // 0 foliage, 1 trunk, 2 wall, 3 roof
+layout(location = 3) in vec4 iPosScale;      // per instance: world position, scale (0 = hidden)
+layout(location = 4) in vec4 iYawCol;        // per instance: yaw, base colour rgb
+
+uniform mat4 uView;
+uniform mat4 uProj;
+
+out vec3 vPos;
+out vec3 vNormal;
+out vec3 vColor;
+out float vH;
+
+void main() {
+    float c = cos(iYawCol.x), s = sin(iYawCol.x);
+    vec3 p = aPos * iPosScale.w;
+    p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+    vec3 n = vec3(c * aNormal.x + s * aNormal.z, aNormal.y, -s * aNormal.x + c * aNormal.z);
+    vec3 w = p + iPosScale.xyz;
+    vPos = w;
+    vNormal = n;
+    vec3 base = iYawCol.yzw;
+    vColor = aMat < 0.5 ? base : (aMat < 1.5 ? vec3(0.30, 0.20, 0.12) : (aMat < 2.5 ? base : vec3(0.55, 0.20, 0.14)));
+    vH = aPos.y;
+    gl_Position = uProj * uView * vec4(w, 1.0);
+}
+#version 330 core
+in vec2 vNdc;
+out vec4 FragColor;
+
+uniform mat4 uInvViewProj;
+uniform vec3 uCameraPos;
+uniform vec3 uLightDir;
+uniform vec3 uHorizon;
+uniform vec3 uZenith;
+
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float valueNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm2(vec2 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) { s += a * valueNoise(p); p *= 2.02; a *= 0.5; }
+    return s;
+}
+
+void main() {
+    vec4 wp = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+    vec3 dir = normalize(wp.xyz / wp.w - uCameraPos);
+
+    float t = clamp(dir.y, 0.0, 1.0);
+    vec3 col = mix(uHorizon, uZenith, pow(t, 0.55));
+
+    float sd = max(dot(dir, uLightDir), 0.0);
+    col += vec3(1.0, 0.85, 0.60) * (pow(sd, 64.0) * 0.5 + pow(sd, 8.0) * 0.12);
+    col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9995, 0.9998, sd) * 1.5;           // sun disc
+
+    if (dir.y > 0.02) {
+        vec2 uv = dir.xz / (dir.y + 0.25) * 1.3;
+        float c = fbm2(uv * 1.2 + vec2(3.0, 1.0));
+        float cl = smoothstep(0.52, 0.78, c) * smoothstep(0.02, 0.25, dir.y);
+        vec3 cloudCol = mix(vec3(0.82, 0.85, 0.90), vec3(1.0), smoothstep(0.55, 0.85, c));
+        col = mix(col, cloudCol, cl * 0.85);
+    }
+    FragColor = vec4(col, 1.0);
+}
+#version 330 core
+out vec2 vNdc;
+void main() {
+    vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));   // (0,0) (2,0) (0,2)
+    vNdc = p * 2.0 - 1.0;
+    gl_Position = vec4(vNdc, 1.0, 1.0);
+}
+#version 330 core
+in vec3 vPos;
+in vec3 vNormal;
+in float vSlope;
+in vec3 vColor;
+in vec4 vExtra;
+in vec2 vTexUV;
+out vec4 FragColor;
+
+uniform vec3 uLightDir;      // unit vector pointing TOWARDS the sun
+uniform vec3 uCameraPos;
+uniform float uMaxHeight;
+uniform int uColorMode;      // 0 natural, 1 slope heat map
+uniform vec3 uHorizon;
+uniform vec3 uZenith;
+uniform sampler2D uColorTex; // high-resolution draped photo colour
+uniform int uUseTex;         // 1 = the mountain was built from photos, 0 = procedural mountain
+
+float hash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float vnoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i + vec3(0, 0, 0)), hash(i + vec3(1, 0, 0)), f.x),
+                   mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
+                   mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; }
+    return s;
+}
+
+void main() {
+    bool photo = uUseTex == 1;
+    vec3 N = normalize(vNormal);
+
+    // micro relief: perturb the normal with the gradient of a noise field (stronger on steep ground).
+    // Gentler on a photo-built mountain: the photo already carries real surface texture.
+    const float e = 0.35;
+    vec3 q = vPos * 0.9;
+    float n0 = fbm(q);
+    vec3 g = vec3(fbm(q + vec3(e, 0, 0)) - n0, fbm(q + vec3(0, e, 0)) - n0, fbm(q + vec3(0, 0, e)) - n0) / e;
+    float rough = mix(0.5, 1.4, smoothstep(20.0, 50.0, vSlope));
+    N = normalize(N - g * (photo ? 0.22 : 0.35) * rough);
+
+    // ground cover weights (cover id is interpolated, so use hat functions)
+    float c = vExtra.z;
+    float wRock  = clamp(1.0 - abs(c - 0.0), 0.0, 1.0);
+    float wVeg   = clamp(1.0 - abs(c - 2.0), 0.0, 1.0);
+    float wSnow  = clamp(1.0 - abs(c - 3.0), 0.0, 1.0);
+    float wWater = clamp(1.0 - abs(c - 4.0), 0.0, 1.0);
+
+    float detail = fbm(vPos * 0.35);
+    float fine = vnoise(vPos * 2.5);
+    vec3 rockTone = vec3(0.50, 0.48, 0.45) * (0.70 + 0.60 * fbm(vPos * vec3(0.25, 1.2, 0.25)));
+
+    vec3 albedo;
+    if (photo) {
+        // The photo IS the surface colour: keep it, only add a faint grain so close-ups do not look like a smooth blur.
+        vec3 ph = texture(uColorTex, vTexUV).rgb;
+        albedo = ph * (0.94 + 0.12 * fine) * (0.96 + 0.08 * detail);
+        albedo = mix(albedo, rockTone, smoothstep(50.0, 60.0, vSlope) * 0.2);       // sheer cliffs read as bare rock
+        albedo = mix(albedo, vec3(0.10, 0.26, 0.40), wWater * 0.6);
+    } else {
+        albedo = vColor * 1.1 * (0.78 + 0.44 * detail);
+        albedo = mix(albedo, albedo * vec3(0.92, 1.06, 0.88) * (0.85 + 0.3 * fine), wVeg);
+        albedo = mix(albedo, mix(albedo, rockTone, 0.45), wRock);
+        albedo = mix(albedo, rockTone, smoothstep(46.0, 58.0, vSlope) * 0.6);       // cliffs show bare rock
+        albedo = mix(albedo, vec3(0.93, 0.95, 0.98) * (0.92 + 0.08 * fine), wSnow);
+        albedo = mix(albedo, vec3(0.10, 0.26, 0.40), wWater);
+    }
+    vec3 fresh = vec3(0.46, 0.34, 0.23) * (0.75 + 0.5 * detail);                   // freshly exposed ground
+    albedo = mix(albedo, fresh, clamp(vExtra.w, 0.0, 1.0));
+
+    float shadow = vExtra.x;
+    float ao = vExtra.y;
+    float ndl = max(dot(N, uLightDir), 0.0);
+    vec3 sunCol = vec3(1.0, 0.94, 0.82) * 1.15;
+    vec3 skyAmb = mix(vec3(0.24, 0.22, 0.20), uZenith * 0.8 + uHorizon * 0.2, N.y * 0.5 + 0.5);
+    vec3 light = skyAmb * ao * 0.9 + sunCol * ndl * shadow;
+    vec3 lit;
+    if (photo) {
+        // The photo already contains the lighting it was taken in. Lighting it again in full would double the shadows,
+        // so the simulator's sun only modulates it (0 = photo as is, 1 = fully re-lit) to keep depth and cast shadows.
+        lit = albedo * mix(vec3(1.0), light * 1.15, 0.65);
+    } else {
+        lit = albedo * light;
+    }
+
+    vec3 V = normalize(uCameraPos - vPos);
+    vec3 Hh = normalize(V + uLightDir);
+    float spec = pow(max(dot(N, Hh), 0.0), mix(24.0, 160.0, wWater)) * (wWater * 0.8 + wSnow * 0.15) * shadow;
+    lit += sunCol * spec;
+
+    if (uColorMode == 1) {                         // slope heat map
+        float s = vSlope;
+        vec3 hm = mix(vec3(0.15, 0.60, 0.20), vec3(0.95, 0.85, 0.15), smoothstep(15.0, 28.0, s));
+        hm = mix(hm, vec3(0.95, 0.50, 0.10), smoothstep(28.0, 38.0, s));
+        hm = mix(hm, vec3(0.85, 0.10, 0.10), smoothstep(38.0, 48.0, s));
+        lit = hm * (0.45 + 0.55 * (ndl * shadow * 0.8 + 0.2));
+    }
+
+    // Light atmospheric haze: only distant ground fades, the mountain itself stays crisp and saturated.
+    float d = length(uCameraPos - vPos);
+    float fog = clamp(1.0 - exp(-d * 0.00018), 0.0, 0.5);
+    vec3 fogCol = mix(uHorizon, uZenith, 0.15);
+    lit = mix(lit, fogCol, fog);
+
+    FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+}
+#version 330 core
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in float aSlope;
+layout(location = 3) in vec3 aColor;
+layout(location = 4) in vec4 aExtra;     // x = sun shadow, y = ambient occlusion, z = cover id, w = landslide scar
+
+uniform mat4 uModel;
+uniform mat4 uView;
+uniform mat4 uProj;
+uniform vec4 uTex;                       // photo texture placement: x = half extent (m), y = cell size (m), z = texels per cell, w = texture size
+
+out vec3 vPos;
+out vec3 vNormal;
+out float vSlope;
+out vec3 vColor;
+out vec4 vExtra;
+out vec2 vTexUV;
+
+void main() {
+    vec4 w = uModel * vec4(aPos, 1.0);
+    vPos = w.xyz;
+    vNormal = mat3(uModel) * aNormal;
+    vSlope = aSlope;
+    vColor = aColor;
+    vExtra = aExtra;
+    // grid coordinate -> texel centre. The texture has uTex.z texels per cell and node i sits on texel i * z.
+    vec2 g = (aPos.xz + uTex.x) / uTex.y;
+    vTexUV = (g * uTex.z + 0.5) / uTex.w;
+    gl_Position = uProj * uView * w;
+}
+#version 330 core
+in vec2 vUV;
+in vec4 vColor;
+out vec4 FragColor;
+
+uniform sampler2D uTex;
+uniform int uImage;      // 0 = font atlas (red channel is coverage), 1 = RGB picture
+
+void main() {
+    if (uImage == 1) {
+        FragColor = vec4(texture(uTex, vUV).rgb * vColor.rgb, vColor.a);
+    } else {
+        FragColor = vec4(vColor.rgb, vColor.a * texture(uTex, vUV).r);
+    }
+}
+#version 330 core
+layout(location = 0) in vec2 aPos;       // framebuffer pixels, origin top-left
+layout(location = 1) in vec2 aUV;
+layout(location = 2) in vec4 aColor;
+
+uniform vec2 uScreen;
+
+out vec2 vUV;
+out vec4 vColor;
+
+void main() {
+    vUV = aUV;
+    vColor = aColor;
+    gl_Position = vec4(aPos.x / uScreen.x * 2.0 - 1.0, 1.0 - aPos.y / uScreen.y * 2.0, 0.0, 1.0);
+}
